@@ -1,0 +1,9 @@
+# Gerados pelo build.ps1
+dist/
+src/app.ico
+
+# Windows / editores
+Thumbs.db
+desktop.ini
+.vs/
+.vscode/

@@ -1,0 +1,57 @@
+CONTROL.PPT - Passe os slides do PowerPoint pelo celular
+=========================================================
+
+O QUE PRECISA
+- Windows 10 ou 11 com PowerPoint (qualquer versão do Office, de 2007 em diante).
+- Celular conectado no MESMO Wi-Fi do computador.
+- Não precisa instalar mais nada nem ter internet.
+
+INSTALAR (só uma vez)
+1. Copie o ControlPpt.exe para o computador e dê dois cliques.
+   Se aparecer "O Windows protegeu o computador", clique em
+   "Mais informações" > "Executar assim mesmo" (o programa não é
+   assinado digitalmente, por isso o aviso).
+2. Na janela, clique em "Instalar e liberar para o celular" e
+   confirme a permissão de administrador.
+   Isso:  - copia o programa para C:\Program Files\Control.ppt
+          - libera a porta 8765 no Windows e no Firewall
+          - cria o atalho "Control.ppt - Slides pelo celular"
+            na Área de Trabalho e no Menu Iniciar
+3. Opções (ficam gravadas; o ⓘ ao lado de cada uma explica):
+   - "Iniciar Oculto": iniciar na bandeja do sistema sem abrir a janela
+     (liga junto o ícone na bandeja).
+   - "Iniciar na Inicialização": iniciar automaticamente com o Windows.
+   - "Mostrar ícone na bandeja": ícone perto do relógio; minimizar ou
+     fechar a janela mantém o programa ligado ali. Desligado, minimizar vai
+     para a barra de tarefas e o X pergunta se quer fechar.
+   Se o programa já estiver aberto, clicar no atalho traz a janela para a frente.
+
+USAR NO CULTO
+1. Abra a apresentação no PowerPoint (se aparecer a faixa amarela
+   "Modo de Exibição Protegido", clique em "Habilitar Edição").
+2. No celular do apresentador, aponte a câmera para o QR Code
+   (na janela do programa, ou clique com o botão direito no ícone perto
+   do relógio > "Mostrar QR Code"). Ou digite o endereço e o PIN.
+3. Toque em "Iniciar" (ou inicie a apresentação no computador).
+4. Use "Avançar" / "Voltar", toque nas miniaturas para pular,
+   deslize o dedo no slide, "Tela preta" e "Todos" para ver a lista.
+
+O comando vai direto para o PowerPoint: não importa se o operador está
+clicando no OBS, Holyrics ou LouvorJá.
+
+BANDEJA (perto do relógio)
+- Com "Mostrar ícone na bandeja" ligado (padrão), minimizar ou fechar a
+  janela deixa o programa ligado na bandeja.
+- Botão direito no ícone: Abrir / Mostrar QR Code / Sobre / Finalizar.
+- O botão "Sair" da janela fecha o programa de vez.
+
+PROBLEMAS
+- Celular não abre a página: confirme o mesmo Wi-Fi; tente os outros
+  endereços mostrados; antivírus de terceiros (Avast, Kaspersky...)
+  pode ter firewall próprio - libere a porta TCP 8765.
+  Redes Wi-Fi de "convidados" costumam isolar os aparelhos entre si.
+- "PowerPoint não respondeu": feche caixas de diálogo abertas no PowerPoint.
+- Slide alterado e imagem antiga: no celular, "Todos" > "Atualizar imagens".
+
+DESINSTALAR
+Configurações > Aplicativos > Control.ppt > Desinstalar.

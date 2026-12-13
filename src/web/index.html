@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Control.ppt</title>
+<style>
+:root{--bg:#0f1115;--panel:#1b1e24;--line:#2c3038;--text:#f2f3f5;--muted:#9aa1ac;--accent:#2f6fed;--warn:#f5a524;--danger:#e5484d;--ok:#30a46c;--ar:1.7778}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+
+#app{display:flex;flex-direction:column;gap:10px;min-height:100vh;min-height:100dvh;max-width:960px;margin:0 auto;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px}
+.name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--muted)}
+.meta{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#pos{color:var(--text);font-weight:800;font-size:20px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--danger)}
+.msg{background:#2a2412;border:1px solid #5c4a17;color:#ffd98a;padding:10px 12px;border-radius:10px;font-size:15px}
+
+.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 5px;display:flex;justify-content:space-between}
+.frame{position:relative;width:100%;padding-top:calc(100% / var(--ar));background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.frame img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;transition:filter .2s}
+.frame.empty img{display:none}
+.frame.empty::after{content:attr(data-label);position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:6px}
+.cur .frame{border:2px solid var(--accent)}
+.cur .frame.dim img{filter:brightness(.25)}
+.badge{position:absolute;top:8px;left:8px;background:var(--warn);color:#111;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;z-index:1}
+
+main{display:flex;flex-direction:column;gap:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumb{display:block;width:100%;padding:0;text-align:left}
+.thumb:active .frame{border-color:var(--accent)}
+
+.ctl{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:auto}
+.big{min-height:84px;border-radius:14px;font-size:22px;font-weight:800;background:var(--panel);border:1px solid var(--line)}
+.big.primary{background:var(--accent);border-color:var(--accent)}
+.big:not(:disabled):active{transform:scale(.97);filter:brightness(1.2)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tools button{min-height:50px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:15px;font-weight:600}
+.tools button.on{background:var(--warn);color:#111;border-color:var(--warn)}
+.tools button.danger{color:#ff9b9e}
+
+@media (orientation:landscape) and (min-width:640px){
+  main{display:grid;grid-template-columns:2fr 1fr;align-items:start}
+  .pair{grid-template-columns:1fr}
+}
+
+/* PIN */
+#pinScreen{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:100%;max-width:340px;text-align:center}
+.card h1{font-size:24px;margin:0 0 6px}
+.card p{color:var(--muted);margin:0 0 18px}
+#pinInput{width:100%;font:800 36px/1 system-ui,sans-serif;letter-spacing:.4em;text-align:center;padding:14px 0 14px .4em;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);outline:none}
+#pinInput:focus{border-color:var(--accent)}
+#pinGo{width:100%;margin-top:12px;min-height:56px;border-radius:12px;background:var(--accent);font-weight:800;font-size:18px}
+#pinErr{color:#ff9b9e;min-height:1.4em;margin-top:12px}
+
+/* Todos os slides */
+#grid{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
+.ohead{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.ohead b{flex:1;font-size:18px}
+.ohead button{padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:600}
+.gl{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:12px 12px calc(24px + env(safe-area-inset-bottom));align-content:start}
+.gi{padding:0;text-align:left}
+.gi span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.gi.hid{opacity:.45}
+.gi.is-cur .frame{border:2px solid var(--accent)}
+.gi.is-cur span{color:var(--text);font-weight:700}
+/* Ponteiro */
+#ptr{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:15;display:flex;flex-direction:column}
+.pbar{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left))}
+.pbar button{min-height:44px;min-width:56px;padding:0 14px;border-radius:10px;background:#1b1e24;border:1px solid #2c3038;font-weight:700;font-size:17px}
+.pbar .sp{flex:1;text-align:center;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ptrStage{flex:1;position:relative;overflow:hidden}
+.pbar button.on{background:var(--accent);border-color:var(--accent)}
+#ptrBox{position:absolute;transform-origin:50% 50%;touch-action:none;background:#111;border-radius:6px;overflow:hidden;outline:1px solid #2c3038}
+#ptrBox img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#ptrDot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 18%,#ff2a2a 30% 55%,rgba(255,0,0,0) 72%)}
+#ptrMsg{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#ffd98a;font-size:14px;pointer-events:none}
+.info{width:30px;height:30px;border-radius:50%;font-size:18px;line-height:30px;color:var(--muted);padding:0}
+#about{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:25;display:flex;align-items:center;justify-content:center;padding:24px}
+.acard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:360px;width:100%;text-align:center}
+.acard h2{margin:0;font-size:24px}
+.acard p{color:#d5d8de;margin:12px 0;font-size:15px}
+.acard .aver{color:var(--muted);margin-top:2px;font-size:13px}
+.acard button{margin-top:8px;min-height:48px;width:100%;border-radius:12px;background:var(--accent);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#333;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90%}
+</style>
+</head>
+<body>
+
+<div id="pinScreen" hidden>
+  <form class="card" id="pinForm" autocomplete="off">
+    <h1>Control.ppt</h1>
+    <p>Digite o PIN que aparece na tela do computador.</p>
+    <input id="pinInput" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    <button id="pinGo" type="submit">Entrar</button>
+    <div id="pinErr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="name" id="name">Control.ppt</div>
+    <div class="meta"><span id="pos">– / –</span><span id="clock"></span><span id="dot" class="dot"></span>
+      <button id="bAbout" class="info" type="button" aria-label="Sobre">ⓘ</button></div>
+  </header>
+
+  <div id="msg" class="msg" hidden></div>
+
+  <main>
+    <section class="cur">
+      <div class="label"><span>Na tela agora</span></div>
+      <div class="frame empty" id="curFrame" data-label="Carregando…"><img id="curImg" alt=""><div class="badge" id="blackBadge" hidden>TELA PRETA</div></div>
+    </section>
+    <div class="pair">
+      <button class="thumb" id="prevBtn" type="button">
+        <div class="label"><span>Anterior</span><span id="prevN"></span></div>
+        <div class="frame empty" id="prevFrame" data-label=""><img id="prevImg" alt=""></div>
+      </button>
+      <button class="thumb" id="nextBtn" type="button">
+        <div class="label"><span>Próximo</span><span id="nextN"></span></div>
+        <div class="frame empty" id="nextFrame" data-label=""><img id="nextImg" alt=""></div>
+      </button>
+    </div>
+  </main>
+
+  <nav class="ctl">
+    <button id="bPrev" class="big" type="button">◀ Voltar</button>
+    <button id="bNext" class="big primary" type="button">Avançar ▶</button>
+  </nav>
+  <div class="tools">
+    <button id="bShow" type="button">▶ Iniciar</button>
+    <button id="bBlack" type="button">Tela preta</button>
+    <button id="bPtr" type="button">Ponteiro</button>
+    <button id="bGrid" type="button">Todos</button>
+  </div>
+</div>
+
+<div id="ptr" hidden>
+  <div class="pbar">
+    <button id="pClose" type="button">✕</button>
+    <span class="sp" id="pPos">Arraste o dedo sobre o slide</span>
+    <button id="pRot" type="button" title="Girar o slide 90°">⟳ Girar</button>
+    <button id="pPrev" type="button">◀</button>
+    <button id="pNext" type="button">▶</button>
+  </div>
+  <div id="ptrStage">
+    <div id="ptrBox"><img id="ptrImg" alt=""><div id="ptrDot" hidden></div></div>
+    <div id="ptrMsg" hidden></div>
+  </div>
+</div>
+
+<div id="grid" hidden>
+  <div class="ohead">
+    <b>Todos os slides</b>
+    <button id="gRefresh" type="button">Atualizar imagens</button>
+    <button id="gClose" type="button">Fechar</button>
+  </div>
+  <div id="gridList" class="gl"></div>
+</div>
+
+<div id="about" hidden>
+  <div class="acard" role="dialog" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">Control.ppt</h2>
+    <p class="aver">versão {{VERSION}}</p>
+    <p>Feito para as igrejas: passe os slides do PowerPoint pelo celular durante cultos, celebrações e eventos, sem depender do teclado, mouse ou controle remoto.</p>
+    <p>Criado por <b>{{AUTHOR}}</b>.</p>
+    <button id="aClose" type="button">Fechar</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'controlppt_pin';
+  var pin = '';
+  try { pin = localStorage.getItem(KEY) || ''; } catch (e) {}
+  var m = /(?:^|[#&])pin=(\d{4})/.exec(location.hash);
+  if (m) { pin = m[1]; save(pin); history.replaceState(null, '', location.pathname); }
+
+  var st = null, fails = 0, timer = null, gridOpen = false, imgVer = 0, polling = false;
+
+  function save(p) { try { localStorage.setItem(KEY, p); } catch (e) {} }
+
+  function api(path, method) {
+    return fetch(path, { method: method || 'GET', cache: 'no-store', headers: { 'X-Pin': pin } })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401) { var e = new Error('PIN incorreto'); e.pin = true; throw e; }
+          if (!r.ok) throw new Error(j.error || ('Erro ' + r.status));
+          return j;
+        });
+      });
+  }
+
+  function toast(text) {
+    var t = $('toast'); t.textContent = text; t.hidden = false;
+    clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 3500);
+  }
+
+  // ---------- PIN ----------
+  function showPin(err) {
+    clearTimeout(timer); timer = null;
+    closePtr();
+    $('app').hidden = true; $('grid').hidden = true; gridOpen = false;
+    $('pinScreen').hidden = false;
+    $('pinErr').textContent = err || '';
+    $('pinInput').value = '';
+    setTimeout(function () { $('pinInput').focus(); }, 50);
+  }
+  $('pinForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = $('pinInput').value.replace(/\D/g, '');
+    if (v.length !== 4) { $('pinErr').textContent = 'O PIN tem 4 números.'; return; }
+    pin = v;
+    $('pinErr').textContent = 'Conectando…';
+    api('/api/state').then(function (s) {
+      save(pin); startApp(); render(s);
+    }).catch(function (e) {
+      $('pinErr').textContent = e.pin ? 'PIN incorreto.' : 'Não consegui falar com o computador.';
+    });
+  });
+  $('pinInput').addEventListener('input', function () {
+    if (this.value.replace(/\D/g, '').length === 4) $('pinGo').click();
+  });
+
+  function startApp() {
+    $('pinScreen').hidden = true; $('app').hidden = false;
+    poll();
+  }
+
+  // ---------- atualização ----------
+  function setConn(ok) { $('dot').className = 'dot ' + (ok ? 'ok' : 'bad'); }
+
+  function poll() {
+    clearTimeout(timer);
+    if (polling) return;
+    polling = true;
+    api('/api/state').then(function (s) {
+      fails = 0; setConn(true); render(s);
+    }).catch(function (e) {
+      if (e.pin) { polling = false; showPin('O PIN mudou. Digite o PIN novo.'); return; }
+      fails++; setConn(false);
+      if (fails >= 3) showMsg('Sem conexão com o computador. Verifique se o celular está no mesmo Wi-Fi e se o Control.ppt está aberto.');
+    }).then(function () {
+      polling = false;
+      if (!$('app').hidden) timer = setTimeout(poll, document.hidden ? 4000 : 700);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('app').hidden) poll(); });
+
+  function showMsg(t) { var el = $('msg'); el.textContent = t || ''; el.hidden = !t; }
+
+  function slideUrl(k, id) {
+    return '/api/slide?k=' + k + '&id=' + id + '&pin=' + pin + (imgVer ? '&v=' + imgVer : '');
+  }
+
+  function setFrame(fid, iid, id, label) {
+    var f = $(fid), img = $(iid);
+    if (!id) {
+      img.dataset.want = ''; img.removeAttribute('src');
+      f.classList.add('empty'); f.setAttribute('data-label', label || '');
+      return;
+    }
+    var url = slideUrl(st.k, id);
+    if (img.dataset.want === url) return;
+    img.dataset.want = url;
+    var pre = new Image();
+    pre.onload = function () {
+      if (img.dataset.want !== url) return;
+      img.src = url; f.classList.remove('empty');
+    };
+    pre.onerror = function () { if (img.dataset.want === url) img.dataset.want = ''; }; // tenta de novo no próximo ciclo
+    pre.src = url;
+    if (f.classList.contains('empty')) f.setAttribute('data-label', 'Carregando…');
+  }
+
+  function render(s) {
+    st = s;
+    var has = !!(s.ppt && s.pres && s.total > 0);
+    var msg = '';
+    if (!s.ppt) msg = 'Abra o PowerPoint no computador.';
+    else if (!s.pres) msg = s.pv
+      ? 'O arquivo abriu em "Modo de Exibição Protegido". No computador, clique em "Habilitar Edição".'
+      : 'Abra a apresentação no PowerPoint do computador.';
+    else if (!has) msg = 'A apresentação não tem slides.';
+    else if (s.ended) msg = 'Fim da apresentação. Toque em "Voltar" para retornar ao último slide.';
+    else if (!s.show) msg = 'A apresentação ainda não começou. Toque em "Iniciar" para mostrar a partir do slide ' + s.cur + '.';
+    showMsg(msg);
+
+    $('name').textContent = has ? s.name : 'Control.ppt';
+    $('pos').textContent = has ? (s.cur + ' / ' + s.total) : '– / –';
+    if (has && s.ratio) document.documentElement.style.setProperty('--ar', s.ratio);
+
+    setFrame('curFrame', 'curImg', has && !s.ended ? s.curId : 0, has ? 'Fim da apresentação' : 'Sem apresentação');
+    setFrame('prevFrame', 'prevImg', has ? s.prevId : 0, has ? 'Início' : '');
+    setFrame('nextFrame', 'nextImg', has ? s.nextId : 0, has ? 'Fim' : '');
+    $('prevN').textContent = has && s.prev ? String(s.prev) : '';
+    $('nextN').textContent = has && s.next ? String(s.next) : '';
+    $('prevBtn').disabled = !(has && s.prev);
+    $('nextBtn').disabled = !(has && s.next);
+
+    $('bPrev').disabled = !has;
+    $('bNext').disabled = !has || s.ended;
+    var b = $('bShow');
+    b.disabled = !has;
+    b.textContent = s.show ? '■ Encerrar' : '▶ Iniciar';
+    b.classList.toggle('danger', !!s.show);
+    $('bBlack').disabled = !(has && s.show && !s.ended);
+    $('bBlack').classList.toggle('on', !!s.black);
+    $('blackBadge').hidden = !s.black;
+    $('curFrame').classList.toggle('dim', !!s.black);
+
+    $('bPtr').disabled = !has;
+
+    if (gridOpen) markGrid(false);
+    if (ptrOpen) updatePtr();
+  }
+
+  function cmd(a, n) {
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    api('/api/cmd?a=' + a + (n ? '&n=' + n : ''), 'POST')
+      .then(function (s) { setConn(true); render(s); })
+      .catch(function (e) { if (e.pin) showPin('O PIN mudou. Digite o PIN novo.'); else toast(e.message); });
+  }
+
+  // ---------- botões ----------
+  $('bNext').addEventListener('click', function () { cmd('next'); });
+  $('bPrev').addEventListener('click', function () { cmd('prev'); });
+  $('nextBtn').addEventListener('click', function () { if (st && st.next) cmd('goto', st.next); });
+  $('prevBtn').addEventListener('click', function () { if (st && st.prev) cmd('goto', st.prev); });
+  $('bBlack').addEventListener('click', function () { cmd('black'); });
+  $('bShow').addEventListener('click', function () {
+    if (!st) return;
+    if (st.show) { if (confirm('Encerrar a apresentação?')) cmd('end'); }
+    else cmd('start', st.cur);
+  });
+
+  // deslizar o dedo no slide atual
+  var tx = null, ty = null;
+  $('curFrame').addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  $('curFrame').addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    tx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) cmd(dx < 0 ? 'next' : 'prev');
+  });
+
+  // teclado (útil para testar no computador ou teclado bluetooth)
+  document.addEventListener('keydown', function (e) {
+    if ($('app').hidden || gridOpen) return;
+    var k = e.key;
+    if (ptrOpen && k === 'Escape') { history.back(); return; }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); cmd('next'); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); cmd('prev'); }
+    else if (k === 'b' || k === 'B' || k === '.') { cmd('black'); }
+  });
+
+  // ---------- todos os slides ----------
+  function openGrid() {
+    gridOpen = true; $('grid').hidden = false;
+    var list = $('gridList');
+    list.innerHTML = '<p style="color:var(--muted)">Carregando…</p>';
+    api('/api/slides').then(function (d) {
+      var html = '';
+      for (var i = 0; i < d.items.length; i++) {
+        var it = d.items[i];
+        html += '<button type="button" class="gi' + (it[2] ? ' hid' : '') + '" data-n="' + it[0] + '">' +
+          '<div class="frame"><img loading="lazy" alt="" src="' + slideUrl(d.k, it[1]) + '"></div>' +
+          '<span>' + it[0] + (it[2] ? ' · oculto' : '') + '</span></button>';
+      }
+      list.innerHTML = html || '<p style="color:var(--muted)">Nenhum slide.</p>';
+      markGrid(true);
+    }).catch(function (e) { list.innerHTML = '<p style="color:#ff9b9e">' + e.message + '</p>'; });
+  }
+  function closeGrid() { gridOpen = false; $('grid').hidden = true; }
+  function markGrid(scroll) {
+    if (!st) return;
+    var items = $('gridList').querySelectorAll('.gi');
+    for (var i = 0; i < items.length; i++) {
+      var on = +items[i].getAttribute('data-n') === st.cur;
+      items[i].classList.toggle('is-cur', on);
+      if (on && scroll && items[i].scrollIntoView) items[i].scrollIntoView({ block: 'center' });
+    }
+  }
+  $('bGrid').addEventListener('click', openGrid);
+  $('gClose').addEventListener('click', closeGrid);
+  $('gridList').addEventListener('click', function (e) {
+    var el = e.target;
+    while (el && el !== this && !(el.classList && el.classList.contains('gi'))) el = el.parentNode;
+    if (!el || el === this) return;
+    cmd('goto', +el.getAttribute('data-n'));
+    closeGrid();
+  });
+  $('gRefresh').addEventListener('click', function () {
+    api('/api/refresh', 'POST').then(function () {
+      imgVer = Date.now();
+      ['curImg', 'prevImg', 'nextImg'].forEach(function (id) { $(id).dataset.want = ''; });
+      toast('Imagens atualizadas.');
+      openGrid(); poll();
+    }).catch(function (e) { toast(e.message); });
+  });
+
+  // ---------- ponteiro ----------
+  var ptrOpen = false, ws = null, wsTimer = null, down = false, lastX = 0, lastY = 0, pending = false, keep = null;
+
+  function openPtr() {
+    if (ptrOpen) return;
+    ptrOpen = true;
+    $('ptr').hidden = false;
+    history.pushState({ ptr: 1 }, '');           // botão "voltar" do celular fecha o ponteiro
+    var el = document.documentElement;
+    try {
+      var fs = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fs) fs.call(el);
+    } catch (e) {}
+    setTimeout(fitPtr, 350); // depois que a tela cheia assentar
+    setRotButton();
+    connectWs();
+    updatePtr();
+  }
+
+  // Girar o slide 90°: para usar com o celular deitado quando a rotação automática está
+  // travada (ou no iPhone, onde a página não pode girar a tela sozinha).
+  var rot = false;
+  try { rot = localStorage.getItem('controlppt_rot') === '1'; } catch (e) {}
+  function setRotButton() {
+    $('pRot').classList.toggle('on', rot);
+    $('pRot').setAttribute('aria-pressed', rot ? 'true' : 'false');
+  }
+  $('pRot').addEventListener('click', function () {
+    release();
+    rot = !rot;
+    try { localStorage.setItem('controlppt_rot', rot ? '1' : '0'); } catch (e) {}
+    setRotButton();
+    fitPtr();
+  });
+  function closePtr() {
+    if (!ptrOpen) return;
+    ptrOpen = false;
+    release();
+    $('ptr').hidden = true;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+    } catch (e) {}
+    clearTimeout(wsTimer);
+    if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
+  }
+  window.addEventListener('popstate', closePtr);
+
+  function connectWs() {
+    if (!ptrOpen) return;
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pin=' + pin); }
+    catch (e) { ws = null; return; }
+    ws.onclose = function () { ws = null; if (ptrOpen) wsTimer = setTimeout(connectWs, 1000); };
+    ws.onerror = function () {};
+  }
+  function send(t) { if (ws && ws.readyState === 1) ws.send(t); }
+
+  function fitPtr() {
+    if (!ptrOpen) return;
+    var stage = $('ptrStage'), box = $('ptrBox');
+    var W = stage.clientWidth - 12, H = stage.clientHeight - 12, ar = (st && st.ratio) || 16 / 9;
+    // Girado, o slide ocupa na tela um retângulo "em pé" (proporção 1/ar).
+    var vis = rot ? 1 / ar : ar;
+    var vw = W, vh = W / vis;
+    if (vh > H) { vh = H; vw = H * vis; }
+    var w = rot ? vh : vw, h = rot ? vw : vh; // tamanho do slide antes de girar
+    box.style.width = w + 'px';
+    box.style.height = h + 'px';
+    box.style.left = (stage.clientWidth - w) / 2 + 'px';
+    box.style.top = (stage.clientHeight - h) / 2 + 'px';
+    box.style.transform = rot ? 'rotate(90deg)' : '';
+  }
+  window.addEventListener('resize', fitPtr);
+
+  function updatePtr() {
+    if (!ptrOpen || !st) return;
+    var has = !!(st.ppt && st.pres && st.total > 0);
+    var img = $('ptrImg');
+    var url = has && st.curId && !st.ended ? slideUrl(st.k, st.curId) : '';
+    if (img.dataset.want !== url) {
+      img.dataset.want = url;
+      if (url) img.src = url; else img.removeAttribute('src');
+    }
+    $('pPos').textContent = has ? ('Slide ' + st.cur + ' / ' + st.total) : '';
+    var msg = !has ? 'Sem apresentação aberta.'
+      : !st.show ? 'Inicie a apresentação para o ponto aparecer no telão.'
+      : st.ended ? 'Fim da apresentação.' : '';
+    $('ptrMsg').textContent = msg;
+    $('ptrMsg').hidden = !msg;
+    $('pPrev').disabled = !has;
+    $('pNext').disabled = !has || st.ended;
+    fitPtr();
+  }
+
+  function ptrPos(e) {
+    var r = $('ptrBox').getBoundingClientRect(); // retângulo visível (já girado, se for o caso)
+    var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    // Girado 90° no sentido horário: o topo do slide fica à direita da tela.
+    var x = rot ? fy : fx, y = rot ? 1 - fx : fy;
+    return [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
+  }
+  function showDot(x, y) {
+    var d = $('ptrDot');
+    d.style.left = (x * 100) + '%';
+    d.style.top = (y * 100) + '%';
+    d.hidden = false;
+  }
+  function coords() { return lastX.toFixed(4) + ' ' + lastY.toFixed(4); }
+  function release() {
+    if (!down) return;
+    down = false;
+    clearInterval(keep);
+    $('ptrDot').hidden = true;
+    send('u');
+  }
+
+  var pbox = $('ptrBox');
+  pbox.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { pbox.setPointerCapture(e.pointerId); } catch (x) {}
+    down = true;
+    var p = ptrPos(e); lastX = p[0]; lastY = p[1];
+    showDot(lastX, lastY);
+    send('d ' + coords());
+    clearInterval(keep);
+    keep = setInterval(function () { if (down) send('m ' + coords()); }, 1000); // dedo parado: mantém o ponto
+  });
+  pbox.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    var p = ptrPos(e); lastX = p[0]; lastY = p[1];
+    showDot(lastX, lastY);
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(function () { pending = false; if (down) send('m ' + coords()); });
+    }
+  });
+  pbox.addEventListener('pointerup', release);
+  pbox.addEventListener('pointercancel', release);
+  pbox.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  $('bPtr').addEventListener('click', openPtr);
+  $('pClose').addEventListener('click', function () { history.back(); });
+  $('pPrev').addEventListener('click', function () { release(); cmd('prev'); });
+  $('pNext').addEventListener('click', function () { release(); cmd('next'); });
+
+  // ---------- sobre ----------
+  $('bAbout').addEventListener('click', function () { $('about').hidden = false; });
+  $('aClose').addEventListener('click', function () { $('about').hidden = true; });
+  $('about').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+
+  // ---------- relógio ----------
+  function tick() {
+    var d = new Date();
+    $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  tick(); setInterval(tick, 10000);
+
+  // ---------- início ----------
+  if (!pin) showPin();
+  else {
+    api('/api/state').then(function (s) { startApp(); render(s); })
+      .catch(function (e) {
+        if (e.pin) showPin('Digite o PIN que aparece no computador.');
+        else { startApp(); setConn(false); showMsg('Não consegui falar com o computador. Tentando de novo…'); }
+      });
+  }
+})();
+</script>
+</body>
+</html>
