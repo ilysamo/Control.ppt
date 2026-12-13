@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace ControlPpt
 {
@@ -22,14 +23,16 @@ namespace ControlPpt
         bool startHidden, exiting, balloonShown;
         int polling;
 
-        static readonly Color Blue = Color.FromArgb(29, 78, 216);
-        static readonly Color Gray = Color.FromArgb(100, 100, 110);
-        static readonly Color Green = Color.FromArgb(21, 128, 61);
-        static readonly Color Orange = Color.FromArgb(180, 83, 9);
+        // Cores atuais (trocam conforme o tema claro/escuro do Windows: ver SetPalette).
+        static Color Back, Text1, Blue, Gray, Faint, Green, Orange, BtnBack, BtnLine, BtnHover;
+        bool dark;
+        ContextMenuStrip menu;
 
         public MainForm(bool hidden)
         {
             startHidden = hidden;
+            dark = Theme.IsDark();
+            SetPalette(dark);
             Text = "Control.ppt";
             Font = new Font("Segoe UI", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -37,7 +40,7 @@ namespace ControlPpt
             StartPosition = FormStartPosition.CenterScreen;
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            BackColor = Color.White;
+            BackColor = Back;
             Icon appIcon = AppIcon();
             Icon = appIcon;
 
@@ -68,12 +71,12 @@ namespace ControlPpt
             qrCol.Controls.Add(btnQr);
             outer.Controls.Add(qrCol);
 
-            flow.Controls.Add(MakeLabel("Control.ppt", 18F, FontStyle.Bold, Color.FromArgb(20, 20, 25)));
+            flow.Controls.Add(MakeLabel("Control.ppt", 18F, FontStyle.Bold, Text1));
             flow.Controls.Add(MakeLabel("Passe os slides do PowerPoint pelo celular", 10F, FontStyle.Regular, Gray));
             flow.Controls.Add(Spacer(10));
 
-            flow.Controls.Add(MakeLabel("1.  Conecte o celular no mesmo Wi-Fi deste computador.", 10.5F, FontStyle.Regular, Color.Black));
-            flow.Controls.Add(MakeLabel("2.  No navegador do celular, digite:", 10.5F, FontStyle.Regular, Color.Black));
+            flow.Controls.Add(MakeLabel("1.  Conecte o celular no mesmo Wi-Fi deste computador.", 10.5F, FontStyle.Regular, Text1));
+            flow.Controls.Add(MakeLabel("2.  No navegador do celular, digite:", 10.5F, FontStyle.Regular, Text1));
             lblUrl = MakeLabel("...", 22F, FontStyle.Bold, Blue);
             lblUrl.Margin = new Padding(18, 2, 0, 0);
             flow.Controls.Add(lblUrl);
@@ -82,7 +85,7 @@ namespace ControlPpt
             flow.Controls.Add(lblOther);
 
             FlowLayoutPanel pinRow = Row();
-            pinRow.Controls.Add(MakeLabel("3.  Digite o PIN:", 10.5F, FontStyle.Regular, Color.Black));
+            pinRow.Controls.Add(MakeLabel("3.  Digite o PIN:", 10.5F, FontStyle.Regular, Text1));
             lblPin = MakeLabel(Settings.Pin, 22F, FontStyle.Bold, Blue);
             lblPin.Margin = new Padding(8, 0, 12, 0);
             pinRow.Controls.Add(lblPin);
@@ -179,7 +182,7 @@ namespace ControlPpt
             FlowLayoutPanel footRow = Row();
             footRow.Margin = new Padding(0, 10, 0, 0);
             Label ver = MakeLabel("versão " + Program.Version + "  •  porta " + Program.Port + "  •  por " + Program.Author + "  •",
-                                  8.5F, FontStyle.Regular, Color.Silver);
+                                  8.5F, FontStyle.Regular, Faint);
             footRow.Controls.Add(ver);
             LinkLabel about = new LinkLabel();
             about.Text = "Sobre";
@@ -193,7 +196,7 @@ namespace ControlPpt
             tray = new NotifyIcon();
             tray.Icon = appIcon;
             tray.Text = "Control.ppt";
-            ContextMenuStrip menu = new ContextMenuStrip();
+            menu = new ContextMenuStrip();
             ToolStripItem open = menu.Items.Add("Abrir Control.ppt", null, (s, e) => ShowMain());
             open.Font = new Font(open.Font, FontStyle.Bold);
             menu.Items.Add("Mostrar QR Code para o celular", null, (s, e) => OpenQrPage());
@@ -204,6 +207,9 @@ namespace ControlPpt
             tray.DoubleClick += (s, e) => ShowMain();
             tray.Visible = Settings.ShowTrayIcon;
             ShowInTaskbar = !tray.Visible; // com ícone na bandeja, sem botão na barra de tarefas
+
+            ApplyTheme();
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
             Ppt.ClearCache();
             Pointer.Init(this);
@@ -445,6 +451,146 @@ namespace ControlPpt
             Application.Exit();
         }
 
+        // ---------- tema claro/escuro (segue o Windows) ----------
+
+        static void SetPalette(bool dark)
+        {
+            if (dark)
+            {
+                Back = Color.FromArgb(32, 32, 32);
+                Text1 = Color.FromArgb(240, 240, 245);
+                Blue = Color.FromArgb(96, 165, 250);
+                Gray = Color.FromArgb(165, 170, 180);
+                Faint = Color.FromArgb(115, 115, 125);
+                Green = Color.FromArgb(74, 222, 128);
+                Orange = Color.FromArgb(251, 146, 60);
+                BtnBack = Color.FromArgb(52, 52, 52);
+                BtnLine = Color.FromArgb(85, 85, 85);
+                BtnHover = Color.FromArgb(68, 68, 68);
+            }
+            else
+            {
+                Back = Color.White;
+                Text1 = Color.FromArgb(20, 20, 25);
+                Blue = Color.FromArgb(29, 78, 216);
+                Gray = Color.FromArgb(100, 100, 110);
+                Faint = Color.FromArgb(170, 170, 178);
+                Green = Color.FromArgb(21, 128, 61);
+                Orange = Color.FromArgb(180, 83, 9);
+                BtnBack = SystemColors.Control;
+                BtnLine = SystemColors.ControlDark;
+                BtnHover = SystemColors.ControlLight;
+            }
+        }
+
+        static Color[] Palette() { return new Color[] { Text1, Blue, Gray, Faint, Green, Orange }; }
+
+        /// <summary>Aplica as cores atuais; "old" é a paleta anterior, para trocar cada texto pela cor equivalente.</summary>
+        void ApplyTheme(Color[] old = null)
+        {
+            BackColor = Back;
+            Recolor(this, old ?? Palette(), Palette());
+
+            if (dark)
+            {
+                menu.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColors());
+                foreach (ToolStripItem it in menu.Items) it.ForeColor = Text1;
+            }
+            else
+            {
+                menu.RenderMode = ToolStripRenderMode.ManagerRenderMode;
+                foreach (ToolStripItem it in menu.Items) it.ForeColor = SystemColors.ControlText;
+            }
+            if (IsHandleCreated) Theme.SetDarkTitleBar(Handle, dark);
+        }
+
+        void Recolor(Control parent, Color[] old, Color[] now)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                Button b = c as Button;
+                LinkLabel link = c as LinkLabel;
+                if (b != null)
+                {
+                    if (dark)
+                    {
+                        b.FlatStyle = FlatStyle.Flat;
+                        b.BackColor = BtnBack;
+                        b.ForeColor = Text1;
+                        b.FlatAppearance.BorderColor = BtnLine;
+                        b.FlatAppearance.MouseOverBackColor = BtnHover;
+                        b.FlatAppearance.MouseDownBackColor = BtnLine;
+                    }
+                    else
+                    {
+                        b.FlatStyle = FlatStyle.Standard;
+                        b.BackColor = SystemColors.Control;
+                        b.UseVisualStyleBackColor = true;
+                        b.ForeColor = SystemColors.ControlText;
+                    }
+                }
+                else if (link != null)
+                {
+                    link.LinkColor = link.ActiveLinkColor = link.VisitedLinkColor = Blue;
+                }
+                else if (c is CheckBox)
+                {
+                    c.ForeColor = Text1;
+                }
+                else if (c is Label)
+                {
+                    int argb = c.ForeColor.ToArgb();
+                    for (int i = 0; i < old.Length; i++)
+                        if (old[i].ToArgb() == argb) { c.ForeColor = now[i]; break; }
+                }
+                Recolor(c, old, now);
+            }
+        }
+
+        void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            bool d = Theme.IsDark();
+            if (d == dark || !IsHandleCreated) return;
+            try
+            {
+                BeginInvoke((Action)(() =>
+                {
+                    Color[] old = Palette();
+                    dark = d;
+                    SetPalette(d);
+                    ApplyTheme(old);
+                    Invalidate(true);
+                }));
+            }
+            catch { }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.SetDarkTitleBar(Handle, dark);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            base.OnFormClosed(e);
+        }
+
+        class DarkMenuColors : ProfessionalColorTable
+        {
+            static readonly Color Bg = Color.FromArgb(43, 43, 43), Sel = Color.FromArgb(65, 65, 65), Line = Color.FromArgb(70, 70, 70);
+            public override Color ToolStripDropDownBackground { get { return Bg; } }
+            public override Color ImageMarginGradientBegin { get { return Bg; } }
+            public override Color ImageMarginGradientMiddle { get { return Bg; } }
+            public override Color ImageMarginGradientEnd { get { return Bg; } }
+            public override Color MenuBorder { get { return Line; } }
+            public override Color MenuItemBorder { get { return Sel; } }
+            public override Color MenuItemSelected { get { return Sel; } }
+            public override Color SeparatorDark { get { return Line; } }
+            public override Color SeparatorLight { get { return Bg; } }
+        }
+
         // ---------- helpers de layout ----------
 
         static void SetText(Label l, string t)
@@ -505,7 +651,7 @@ namespace ControlPpt
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (SolidBrush b = new SolidBrush(Blue)) g.FillEllipse(b, 1, 1, 30, 30);
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(29, 78, 216))) g.FillEllipse(b, 1, 1, 30, 30);
                 g.FillPolygon(Brushes.White, new Point[] { new Point(12, 9), new Point(24, 16), new Point(12, 23) });
             }
             return Icon.FromHandle(bmp.GetHicon());

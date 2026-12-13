@@ -26,6 +26,24 @@ INSTALAR (só uma vez)
      para a barra de tarefas e o X pergunta se quer fechar.
    Se o programa já estiver aberto, clicar no atalho traz a janela para a frente.
 
+ALERTAS ESPERADOS (pode seguir, é normal)
+- Ao abrir o ControlPpt.exe: "O Windows protegeu o computador"
+  (SmartScreen) > "Mais informações" > "Executar assim mesmo".
+  Aparece porque o programa não tem assinatura digital paga.
+  Para evitar: copie por pendrive, ou botão direito no .exe >
+  Propriedades > marque "Desbloquear".
+- Alguns antivírus podem avisar por ser um programa novo e sem
+  assinatura. Se acontecer, marque como confiável.
+- Ao instalar: o Windows pede permissão de administrador
+  ("Deseja permitir que este aplicativo faça alterações?") > "Sim".
+- No celular: o navegador mostra "Não seguro" ou um cadeado riscado
+  na barra de endereço, porque a página usa http (sem certificado).
+  Alguns navegadores mostram uma tela inteira de aviso
+  ("A conexão não é particular" / "O site não é seguro"): toque em
+  "Continuar para o site" (às vezes dentro de "Avançado"/"Detalhes").
+  É seguro: a comunicação fica só dentro da rede Wi-Fi da igreja e
+  é protegida pelo PIN.
+
 USAR NO CULTO
 1. Abra a apresentação no PowerPoint (se aparecer a faixa amarela
    "Modo de Exibição Protegido", clique em "Habilitar Edição").
@@ -37,7 +55,7 @@ USAR NO CULTO
    deslize o dedo no slide, "Tela preta" e "Todos" para ver a lista.
 
 O comando vai direto para o PowerPoint: não importa se o operador está
-clicando no OBS, Holyrics ou LouvorJá.
+clicando no OBS, Holyrics ou LouvorJA.
 
 BANDEJA (perto do relógio)
 - Com "Mostrar ícone na bandeja" ligado (padrão), minimizar ou fechar a

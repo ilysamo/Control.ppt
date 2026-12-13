@@ -62,6 +62,6 @@ if ($LASTEXITCODE -ne 0) { throw "Falha na compilação ($LASTEXITCODE)" }
 # ---- pacote para levar à igreja ----
 $zip = Join-Path $dist 'ControlPpt.zip'
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $exe, (Join-Path $root 'LEIA-ME.txt') -DestinationPath $zip
+Compress-Archive -Path $exe, (Join-Path $root 'LEIA-ME.txt'), (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENSE.pt-BR.txt') -DestinationPath $zip
 Write-Host "OK: $exe"
 Write-Host "OK: $zip"
