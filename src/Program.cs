@@ -9,7 +9,7 @@ namespace ControlPpt
     static class Program
     {
         public const int Port = 8765;
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         public const string Author = "Anderson Oliveira";
         public const string AboutText =
             "Feito para as igrejas: passe os slides do PowerPoint pelo celular durante cultos, " +
@@ -18,6 +18,12 @@ namespace ControlPpt
         public const string LicenseText =
             "Software livre e gratuito, sob a Licença MIT: pode usar, copiar, modificar e " +
             "distribuir à vontade, mantendo o aviso de autoria.";
+
+        /// <summary>Créditos (no "Sobre" do computador; o do celular tem o mesmo texto em web/index.html).</summary>
+        public const string CreditsText =
+            "Créditos: o Control.ppt não usa bibliotecas de terceiros, só o .NET Framework e o PowerPoint, " +
+            "da Microsoft. Instalador feito com o Inno Setup, software livre de Jordan Russell e Martijn Laan. " +
+            "QR Code é marca registrada da DENSO WAVE. O logotipo do GitHub é marca da GitHub, Inc.";
 
         /// <summary>Endereço do código-fonte. Vazio = o link não aparece no "Sobre".</summary>
         public const string RepoUrl = "https://github.com/ilysamo/Control.ppt";
@@ -37,6 +43,8 @@ namespace ControlPpt
         {
             string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "";
 
+            // Na versão da Microsoft Store quem instala/atualiza/remove é a própria Store.
+            if (AppPackage.IsPackaged && (cmd == "--setup" || cmd == "--uninstall")) return 0;
             if (cmd == "--setup" || cmd == "--uninstall")
             {
                 if (!IsAdmin()) return RunElevated(string.Join(" ", args));
@@ -91,6 +99,7 @@ namespace ControlPpt
         /// </summary>
         static bool OfferUpdate()
         {
+            if (AppPackage.IsPackaged) return false;
             string me = Application.ExecutablePath, inst = Setup.InstalledExe;
             try
             {

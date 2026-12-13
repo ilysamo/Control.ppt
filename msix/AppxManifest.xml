@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifesto do pacote MSIX (versão da Microsoft Store). O build.ps1 troca os {{...}}:
+    {{NAME}}, {{PUBLISHER}}, {{PUBLISHERNAME}}: vêm do Partner Center (Produto > Identidade do produto),
+      pelas variáveis de ambiente MSIX_NAME, MSIX_PUBLISHER e MSIX_PUBLISHER_NAME;
+    {{VERSION}}: versão do Program.cs.
+  Diferenças em relação ao zip/instalador:
+    - a porta é aberta sem netsh/administrador (servidor TcpHttp no programa);
+    - o Firewall do Windows é liberado pelo próprio pacote (windows.firewallRules, abaixo);
+    - "Iniciar na Inicialização" fica em Configurações > Aplicativos > Inicialização (windows.startupTask).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop desktop2 rescap">
+
+  <Identity Name="{{NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}.0" ProcessorArchitecture="neutral" />
+
+  <Properties>
+    <DisplayName>Control.ppt</DisplayName>
+    <PublisherDisplayName>{{PUBLISHERNAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Controle os slides do PowerPoint pelo celular, pelo Wi-Fi.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="pt-BR" />
+  </Resources>
+
+  <Applications>
+    <Application Id="ControlPpt" Executable="ControlPpt.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Control.ppt"
+        Description="Controle os slides do PowerPoint pelo celular"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="ControlPpt.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ControlPptStartup" Enabled="false" DisplayName="Control.ppt" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- Libera a porta 8765 para o celular no Firewall do Windows, na instalação. -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="ControlPpt.exe">
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="8765" LocalPortMax="8765" Profile="all" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

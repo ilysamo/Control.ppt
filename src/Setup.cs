@@ -22,6 +22,7 @@ namespace ControlPpt
         public static string InstalledExe { get { return Path.Combine(InstallDir, "ControlPpt.exe"); } }
 
         const string UninstKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ControlPpt";
+        const string InnoKey = UninstKey + "_is1"; // AppId=ControlPpt em installer/ControlPpt.iss
         const string FwRule = "Control.ppt";
         const string ShortcutName = "Control.ppt - Slides pelo celular.lnk";
         static string Url { get { return "http://+:" + Program.Port + "/"; } }
@@ -61,6 +62,11 @@ namespace ControlPpt
                 TryShortcut(DesktopLink, dst);
                 TryShortcut(MenuLink, dst);
 
+                // Instalado pelo ControlPpt-Setup.exe (Inno Setup)? Ele já aparece em "Aplicativos";
+                // aqui só se atualizou o exe, sem criar uma segunda entrada.
+                bool viaInstaller;
+                using (RegistryKey inno = Registry.LocalMachine.OpenSubKey(InnoKey)) viaInstaller = inno != null;
+                if (!viaInstaller)
                 using (RegistryKey k = Registry.LocalMachine.CreateSubKey(UninstKey))
                 {
                     k.SetValue("DisplayName", "Control.ppt");

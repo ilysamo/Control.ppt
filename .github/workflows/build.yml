@@ -1,6 +1,7 @@
 # Compila o Control.ppt num Windows do GitHub a cada envio.
 # Na branch main, se a versão em src/Program.cs ainda não tem release (tag v<versão>),
-# cria a release automaticamente com o ControlPpt.zip anexado.
+# cria a release automaticamente com o ControlPpt-<versão>.zip e o instalador ControlPpt-<versão>-Setup.exe anexados.
+# O pacote da Microsoft Store (ControlPpt-<versão>.msix) fica nos artefatos da compilação, para enviar ao Partner Center.
 # Ou seja: para lançar uma versão nova, basta mudar o número da versão e enviar.
 #
 # Em cada release:
@@ -24,15 +25,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Instalar o Inno Setup (gera o instalador)
+        shell: powershell
+        run: choco install innosetup -y --no-progress
+
       - name: Compilar (build.ps1)
         shell: powershell
+        env:
+          # Identidade do app na Microsoft Store (Partner Center > Identidade do produto).
+          # Configure em Settings > Secrets and variables > Actions > Variables. Sem elas, o MSIX sai com valores de teste.
+          MSIX_NAME: ${{ vars.MSIX_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
         run: powershell -ExecutionPolicy Bypass -File build.ps1
-
-      - name: Guardar o zip como artefato
-        uses: actions/upload-artifact@v4
-        with:
-          name: ControlPpt
-          path: dist/ControlPpt.zip
 
       - name: Ler a versão e ver se já existe release
         id: ver
@@ -42,6 +47,9 @@ jobs:
         run: |
           $v = [regex]::Match((Get-Content src/Program.cs -Raw), 'Version\s*=\s*"([^"]+)"').Groups[1].Value
           if (-not $v) { throw 'Versão não encontrada em src/Program.cs' }
+          foreach ($f in 'ControlPpt.exe', "ControlPpt-$v.zip", "ControlPpt-$v-Setup.exe", "ControlPpt-$v.msix") {
+            if (-not (Test-Path "dist/$f")) { throw "Faltou dist/$f" }
+          }
           "version=$v" >> $env:GITHUB_OUTPUT
           gh release view "v$v" --repo "${{ github.repository }}" *> $null
           $novo = ($LASTEXITCODE -ne 0) -and ('${{ github.event_name }}' -ne 'pull_request') -and ('${{ github.ref }}' -eq 'refs/heads/main')
@@ -49,25 +57,72 @@ jobs:
           if ($novo) { "Versão nova: v$v será publicada." } else { "Sem release nova (v$v já existe, ou não é a main)." }
           exit 0
 
+      - name: Guardar como artefatos
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControlPpt-${{ steps.ver.outputs.version }}
+          path: |
+            dist/ControlPpt-${{ steps.ver.outputs.version }}.zip
+            dist/ControlPpt-${{ steps.ver.outputs.version }}-Setup.exe
+
+      - name: Guardar o pacote da Microsoft Store
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControlPpt-${{ steps.ver.outputs.version }}-msix
+          path: dist/ControlPpt-${{ steps.ver.outputs.version }}.msix
+
+      # Cópia do MSIX assinada com um certificado de teste, só para instalar e testar fora da Store.
+      # Para instalar: importe o .cer em "Pessoas Confiáveis" do computador (administrador) e abra o .msix.
+      # A Store não usa esta cópia: ela assina o pacote sem assinatura acima.
+      - name: MSIX de teste (assinado com certificado próprio)
+        shell: powershell
+        env:
+          V: ${{ steps.ver.outputs.version }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pub = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { 'CN=ControlPpt-Teste' }
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $pub -KeyUsage DigitalSignature `
+            -FriendlyName 'Control.ppt - teste' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          New-Item -ItemType Directory -Force dist\teste | Out-Null
+          $msix = "dist\teste\ControlPpt-$env:V-teste.msix"
+          Copy-Item "dist\ControlPpt-$env:V.msix" $msix
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $msix
+          if ($LASTEXITCODE -ne 0) { throw "signtool falhou ($LASTEXITCODE)" }
+          Export-Certificate -Cert $cert -FilePath dist\teste\ControlPpt-teste.cer | Out-Null
+
+      - name: Guardar o MSIX de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControlPpt-${{ steps.ver.outputs.version }}-msix-teste
+          path: dist/teste/
+
       - name: Procedência da compilação
         if: steps.ver.outputs.release == 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             dist/ControlPpt.exe
-            dist/ControlPpt.zip
+            dist/ControlPpt-${{ steps.ver.outputs.version }}.zip
+            dist/ControlPpt-${{ steps.ver.outputs.version }}-Setup.exe
 
       - name: Hashes
         id: verif
         if: steps.ver.outputs.release == 'true'
         shell: pwsh
+        env:
+          V: ${{ steps.ver.outputs.version }}
         run: |
-          $exe = (Get-FileHash dist/ControlPpt.exe -Algorithm SHA256).Hash.ToLower()
-          $zip = (Get-FileHash dist/ControlPpt.zip -Algorithm SHA256).Hash.ToLower()
-          $n = @('## Verificação', '',
-                 "- SHA-256 do ``ControlPpt.exe``: ``$exe``",
-                 "- SHA-256 do ``ControlPpt.zip``: ``$zip``")
-          $n += "- Procedência: compilado pelo GitHub Actions a partir deste repositório. Para conferir: ``gh attestation verify ControlPpt.zip --repo ${{ github.repository }}``"
+          $v = $env:V
+          $n = @('## Verificação', '')
+          foreach ($f in 'ControlPpt.exe', "ControlPpt-$v.zip", "ControlPpt-$v-Setup.exe") {
+            $h = (Get-FileHash "dist/$f" -Algorithm SHA256).Hash.ToLower()
+            $n += "- SHA-256 do ``$f``: ``$h``"
+          }
+          $n += "- Procedência: compilado pelo GitHub Actions a partir deste repositório. Para conferir: ``gh attestation verify ControlPpt-$v.zip --repo ${{ github.repository }}``"
           $d = "EOF_$([guid]::NewGuid().ToString('N'))"
           "notes<<$d" >> $env:GITHUB_OUTPUT
           $n >> $env:GITHUB_OUTPUT
@@ -82,14 +137,20 @@ jobs:
           name: Control.ppt ${{ steps.ver.outputs.version }}
           make_latest: true
           generate_release_notes: true
-          files: dist/ControlPpt.zip
+          files: |
+            dist/ControlPpt-${{ steps.ver.outputs.version }}.zip
+            dist/ControlPpt-${{ steps.ver.outputs.version }}-Setup.exe
           body: |
-            ## Como instalar
-            1. Baixe o **ControlPpt.zip** abaixo e descompacte.
-            2. Abra o `ControlPpt.exe`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+            ## Como instalar (escolha um)
+            **Instalador (mais fácil):** baixe o **ControlPpt-${{ steps.ver.outputs.version }}-Setup.exe** abaixo, abra e clique em **Avançar** até o fim.
+            Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+
+            **Zip (sem instalar nada antes):**
+            1. Baixe o **ControlPpt-${{ steps.ver.outputs.version }}.zip** abaixo e descompacte.
+            2. Abra o `ControlPpt.exe` (mesmo aviso acima: **Mais informações → Executar assim mesmo**).
             3. Clique em **Instalar e liberar para o celular** e confirme a permissão de administrador.
 
-            Já tem uma versão instalada? Basta abrir o `ControlPpt.exe` novo: ele oferece a atualização.
-            Detalhes no `LEIA-ME.txt` que vem dentro do zip.
+            Já tem uma versão instalada? Rode o instalador novo ou abra o `ControlPpt.exe` novo: os dois atualizam.
+            Detalhes no `LEIA-ME.txt`.
 
             ${{ steps.verif.outputs.notes }}

@@ -129,9 +129,23 @@ namespace ControlPpt
 
             chkStartup = new CheckBox();
             chkStartup.Text = "Iniciar na Inicialização";
-            chkStartup.Checked = Settings.StartWithWindows;
-            flow.Controls.Add(OptionRow(chkStartup,
-                "Iniciar automaticamente o Control.ppt quando você fizer login no seu computador."));
+            if (AppPackage.IsPackaged)
+            {
+                // Versão da Store: o Windows controla a inicialização (Configurações > Aplicativos > Inicialização).
+                LinkLabel startLink = new LinkLabel();
+                startLink.Text = "Iniciar na Inicialização: ligar em Configurações > Aplicativos > Inicialização";
+                startLink.AutoSize = true;
+                startLink.Margin = new Padding(0, 4, 0, 4);
+                startLink.LinkClicked += (s, e) => { try { Process.Start("ms-settings:startupapps"); } catch { } };
+                tips.SetToolTip(startLink, "Ative o Control.ppt na lista para ele abrir sozinho quando você fizer login no computador.");
+                flow.Controls.Add(startLink);
+            }
+            else
+            {
+                chkStartup.Checked = Settings.StartWithWindows;
+                flow.Controls.Add(OptionRow(chkStartup,
+                    "Iniciar automaticamente o Control.ppt quando você fizer login no seu computador."));
+            }
 
             CheckBox chkTrayIcon = new CheckBox();
             chkTrayIcon.Text = "Mostrar ícone na bandeja";

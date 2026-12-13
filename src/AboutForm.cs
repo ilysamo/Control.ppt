@@ -42,7 +42,7 @@ namespace ControlPpt
             pic.Image = DrawLogo(72);
             pic.Margin = new Padding(0, 4, 18, 0);
             t.Controls.Add(pic, 0, 0);
-            t.SetRowSpan(pic, 7);
+            t.SetRowSpan(pic, 8);
 
             int row = 0;
             t.Controls.Add(L("Control.ppt", 18F, FontStyle.Bold, text, new Padding(0)), 1, row++);
@@ -50,6 +50,7 @@ namespace ControlPpt
             t.Controls.Add(L(Program.AboutText, 10F, FontStyle.Regular, text, new Padding(1, 0, 0, 8)), 1, row++);
             t.Controls.Add(L("Criado por " + Program.Author + ".", 10F, FontStyle.Bold, text, new Padding(1, 0, 0, 8)), 1, row++);
             t.Controls.Add(L(Program.LicenseText, 9F, FontStyle.Regular, muted, new Padding(1, 0, 0, 8)), 1, row++);
+            t.Controls.Add(L(Program.CreditsText, 8.5F, FontStyle.Regular, muted, new Padding(1, 0, 0, 8)), 1, row++);
 
             if (Program.RepoUrl.Length > 0)
             {

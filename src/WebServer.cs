@@ -14,8 +14,12 @@ namespace ControlPpt
 {
     class WebServer
     {
-        HttpListener listener;
-        public bool Running { get { return listener != null && listener.IsListening; } }
+        HttpListener listener;   // zip/instalador
+        TcpHttp tcp;             // pacote da Microsoft Store
+        public bool Running
+        {
+            get { return (listener != null && listener.IsListening) || (tcp != null && tcp.Running); }
+        }
         public bool Lan;           // true = acessível pelo celular; false = só neste PC (falta instalar)
         public string Error = "";
         static byte[] page;
@@ -34,6 +38,24 @@ namespace ControlPpt
                         .Replace("{{REPO}}", System.Net.WebUtility.HtmlEncode(Program.RepoUrl))
                         .Replace("{{REPOHIDE}}", Program.RepoUrl.Length > 0 ? "" : "hidden");
                     page = new UTF8Encoding(false).GetBytes(html);
+                }
+            }
+
+            if (AppPackage.IsPackaged)
+            {
+                // Versão da Microsoft Store: sem netsh/administrador; o Firewall é liberado pelo pacote.
+                try
+                {
+                    TcpHttp t2 = new TcpHttp(Handle);
+                    t2.Start(Program.Port);
+                    tcp = t2;
+                    Lan = true;
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    Error = e.Message;
+                    return false;
                 }
             }
 
@@ -68,6 +90,8 @@ namespace ControlPpt
         {
             try { if (listener != null) listener.Close(); } catch { }
             listener = null;
+            if (tcp != null) tcp.Stop();
+            tcp = null;
         }
 
         void Loop()
@@ -77,7 +101,7 @@ namespace ControlPpt
             {
                 HttpListenerContext ctx;
                 try { ctx = l.GetContext(); } catch { return; }
-                ThreadPool.QueueUserWorkItem(o => Handle((HttpListenerContext)o), ctx);
+                ThreadPool.QueueUserWorkItem(o => Handle(new HttpCtx((HttpListenerContext)o)), ctx);
             }
         }
 
@@ -87,63 +111,61 @@ namespace ControlPpt
             return int.TryParse(s, out n) ? n : 0;
         }
 
-        void Handle(HttpListenerContext ctx)
+        void Handle(WebCtx req)
         {
-            HttpListenerRequest req = ctx.Request;
-            HttpListenerResponse res = ctx.Response;
             try
             {
-                string path = req.Url.AbsolutePath.ToLowerInvariant();
+                string path = req.Path.ToLowerInvariant();
                 if (path == "/" || path == "/index.html")
                 {
-                    Send(res, 200, "text/html; charset=utf-8", page, "no-cache");
+                    req.Send(200, "text/html; charset=utf-8", page, "no-cache");
                     return;
                 }
                 if (path == "/qr")
                 {
                     // Só no próprio computador: a página mostra o PIN.
-                    if (!req.IsLocal) { Send(res, 403, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Abra esta página no computador."), "no-store"); return; }
-                    Send(res, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(QrPage()), "no-store");
+                    if (!req.IsLocal) { req.Send(403, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Abra esta página no computador."), "no-store"); return; }
+                    req.Send(200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(QrPage()), "no-store");
                     return;
                 }
                 if (!path.StartsWith("/api/") && path != "/ws")
                 {
-                    Send(res, 404, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("404"), "no-store");
+                    req.Send(404, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("404"), "no-store");
                     return;
                 }
 
                 string pin = req.Headers["X-Pin"];
-                if (string.IsNullOrEmpty(pin)) pin = req.QueryString["pin"];
+                if (string.IsNullOrEmpty(pin)) pin = req.Query["pin"];
                 if (pin != Settings.Pin)
                 {
                     Thread.Sleep(400); // atrasa tentativas de adivinhar o PIN
-                    Json(res, 401, "{\"error\":\"PIN incorreto\"}");
+                    Json(req, 401, "{\"error\":\"PIN incorreto\"}");
                     return;
                 }
 
                 switch (path)
                 {
                     case "/ws":
-                        if (!req.IsWebSocketRequest) { Json(res, 400, "{\"error\":\"websocket\"}"); return; }
-                        PointerSocket(ctx);
+                        if (!req.IsWebSocket) { Json(req, 400, "{\"error\":\"websocket\"}"); return; }
+                        PointerSocket(req);
                         return;
                     case "/api/state":
-                        Json(res, 200, Ppt.State());
+                        Json(req, 200, Ppt.State());
                         return;
                     case "/api/cmd":
-                        if (req.HttpMethod != "POST") { Json(res, 405, "{\"error\":\"use POST\"}"); return; }
-                        Json(res, 200, Ppt.Command(req.QueryString["a"] ?? "", Int(req.QueryString["n"])));
+                        if (req.Method != "POST") { Json(req, 405, "{\"error\":\"use POST\"}"); return; }
+                        Json(req, 200, Ppt.Command(req.Query["a"] ?? "", Int(req.Query["n"])));
                         return;
                     case "/api/slides":
-                        Json(res, 200, Ppt.Slides());
+                        Json(req, 200, Ppt.Slides());
                         return;
                     case "/api/ptrtest":
                         {
-                            if (!req.IsLocal) { Json(res, 403, "{}"); return; }
+                            if (!req.IsLocal) { Json(req, 403, "{}"); return; }
                             System.Drawing.Size s = Native.PrimaryScreenPixels(); // monitor principal começa em 0,0
                             Pointer.TestAt(new System.Drawing.Point(s.Width / 2, s.Height / 2));
                             Thread.Sleep(300);
-                            Json(res, 200, "{\"dot\":" + (Pointer.DotVisible ? "true" : "false") + ",\"x\":" + (s.Width / 2) + ",\"y\":" + (s.Height / 2) + "}");
+                            Json(req, 200, "{\"dot\":" + (Pointer.DotVisible ? "true" : "false") + ",\"x\":" + (s.Width / 2) + ",\"y\":" + (s.Height / 2) + "}");
                             return;
                         }
                     case "/api/diag":
@@ -151,40 +173,88 @@ namespace ControlPpt
                             System.Drawing.Rectangle r = System.Drawing.Rectangle.Empty;
                             string err = "";
                             try { r = Ppt.SlideRect(); } catch (Exception ex) { err = ex.GetType().Name + ": " + ex.Message; }
-                            Json(res, 200, "{\"msgs\":" + Pointer.Msgs + ",\"info\":" + Ppt.Js(Pointer.Info) + ",\"dot\":" + (Pointer.DotVisible ? "true" : "false") +
+                            Json(req, 200, "{\"msgs\":" + Pointer.Msgs + ",\"info\":" + Ppt.Js(Pointer.Info) + ",\"dot\":" + (Pointer.DotVisible ? "true" : "false") +
                                 ",\"rect\":[" + r.X + "," + r.Y + "," + r.Width + "," + r.Height + "],\"err\":" + Ppt.Js(err) + "}");
                             return;
                         }
                     case "/api/refresh":
                         Ppt.ClearCache();
-                        Json(res, 200, "{\"ok\":true}");
+                        Json(req, 200, "{\"ok\":true}");
                         return;
                     case "/api/slide":
                         {
-                            string k = req.QueryString["k"] ?? "";
-                            int id = Int(req.QueryString["id"]);
+                            string k = req.Query["k"] ?? "";
+                            int id = Int(req.Query["id"]);
                             string f = (KeyRx.IsMatch(k) && id > 0) ? Ppt.GetImage(k, id) : null;
-                            if (f == null) { Json(res, 404, "{\"error\":\"slide não encontrado\"}"); return; }
-                            Send(res, 200, "image/jpeg", File.ReadAllBytes(f), "private, max-age=86400");
+                            if (f == null) { Json(req, 404, "{\"error\":\"slide não encontrado\"}"); return; }
+                            req.Send(200, "image/jpeg", File.ReadAllBytes(f), "private, max-age=86400");
                             return;
                         }
                 }
-                Json(res, 404, "{\"error\":\"não encontrado\"}");
+                Json(req, 404, "{\"error\":\"não encontrado\"}");
             }
             catch (Exception e)
             {
-                try { Json(res, 500, "{\"error\":" + Ppt.Js(Ppt.Friendly(e)) + "}"); } catch { }
+                try { Json(req, 500, "{\"error\":" + Ppt.Js(Ppt.Friendly(e)) + "}"); } catch { }
             }
         }
 
         /// <summary>Conexão contínua com o celular no modo ponteiro (movimentos sem atraso).</summary>
-        static void PointerSocket(HttpListenerContext ctx)
+        static void PointerSocket(WebCtx req)
         {
-            byte[] buf = new byte[256];
-            using (WebSocket ws = ctx.AcceptWebSocketAsync(null).Result.WebSocket)
+            Interlocked.Increment(ref Pointer.Connections);
+            try { req.RunSocket(Pointer.Handle); }
+            catch { } // celular desconectou ou a rede caiu: só encerra esta conexão
+            finally
             {
-                Interlocked.Increment(ref Pointer.Connections);
+                Interlocked.Decrement(ref Pointer.Connections);
+                Pointer.Up();
+            }
+        }
+
+        static void Json(WebCtx req, int code, string json)
+        {
+            req.Send(code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json), "no-store");
+        }
+
+        /// <summary>Pedido recebido pelo HttpListener (versão do zip/instalador).</summary>
+        sealed class HttpCtx : WebCtx
+        {
+            readonly HttpListenerContext ctx;
+
+            public HttpCtx(HttpListenerContext c)
+            {
+                ctx = c;
+                HttpListenerRequest r = c.Request;
+                Method = r.HttpMethod;
+                Path = r.Url.AbsolutePath;
+                Query = r.QueryString;
+                Headers = r.Headers;
+                IsLocal = r.IsLocal;
+                IsWebSocket = r.IsWebSocketRequest;
+            }
+
+            public override void Send(int code, string type, byte[] body, string cache)
+            {
+                HttpListenerResponse res = ctx.Response;
                 try
+                {
+                    res.StatusCode = code;
+                    res.ContentType = type;
+                    res.Headers["Cache-Control"] = cache;
+                    res.ContentLength64 = body.Length;
+                    res.OutputStream.Write(body, 0, body.Length);
+                }
+                finally
+                {
+                    try { res.Close(); } catch { }
+                }
+            }
+
+            public override void RunSocket(Action<string> onText)
+            {
+                byte[] buf = new byte[256];
+                using (WebSocket ws = ctx.AcceptWebSocketAsync(null).Result.WebSocket)
                 {
                     while (ws.State == WebSocketState.Open)
                     {
@@ -195,36 +265,9 @@ namespace ControlPpt
                             break;
                         }
                         if (!r.EndOfMessage || r.MessageType != WebSocketMessageType.Text) continue;
-                        Pointer.Handle(Encoding.ASCII.GetString(buf, 0, r.Count));
+                        onText(Encoding.ASCII.GetString(buf, 0, r.Count));
                     }
                 }
-                catch { } // celular desconectou ou a rede caiu: só encerra esta conexão
-                finally
-                {
-                    Interlocked.Decrement(ref Pointer.Connections);
-                    Pointer.Up();
-                }
-            }
-        }
-
-        static void Json(HttpListenerResponse res, int code, string json)
-        {
-            Send(res, code, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json), "no-store");
-        }
-
-        static void Send(HttpListenerResponse res, int code, string type, byte[] body, string cache)
-        {
-            try
-            {
-                res.StatusCode = code;
-                res.ContentType = type;
-                res.Headers["Cache-Control"] = cache;
-                res.ContentLength64 = body.Length;
-                res.OutputStream.Write(body, 0, body.Length);
-            }
-            finally
-            {
-                try { res.Close(); } catch { }
             }
         }
 

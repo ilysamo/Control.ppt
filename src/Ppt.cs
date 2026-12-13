@@ -17,8 +17,9 @@ namespace ControlPpt
     static class Ppt
     {
         static readonly object Gate = new object();
-        public static readonly string CacheRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ControlPpt", "cache");
+        public static readonly string CacheRoot = AppPackage.IsPackaged
+            ? Path.Combine(AppPackage.LocalCache, "cache") // o PowerPoint precisa enxergar a mesma pasta
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ControlPpt", "cache");
 
         static volatile string prefetchKey;
         public static volatile string Status = "Procurando o PowerPoint...";
