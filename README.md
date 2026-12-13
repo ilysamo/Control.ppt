@@ -2,7 +2,6 @@
 
 [![Build](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml)
 [![CodeQL](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-an%C3%A1lise-394EFF)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Segurança](https://img.shields.io/badge/seguran%C3%A7a-pol%C3%ADtica-informational)](SECURITY.md)
 [![Versão](https://img.shields.io/github/v/release/ilysamo/Control.ppt?label=vers%C3%A3o)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads&color=blue)](https://github.com/ilysamo/Control.ppt/releases)
@@ -75,7 +74,6 @@ Os alertas abaixo são normais e não indicam problema:
 
 Nas notas de cada [release](https://github.com/ilysamo/Control.ppt/releases/latest), na seção **Verificação**, você encontra:
 
-- **Análise no VirusTotal:** o `ControlPpt.exe` verificado por dezenas de antivírus. Alguns poucos antivírus podem marcar o programa por **heurística** (nomes como *HEUR*, *Generic* ou *ML*). Isso é um falso positivo: o programa abre uma porta de rede, libera o Firewall e recebe comandos do celular, comportamentos que esses sistemas associam a acesso remoto. O código é aberto e compilado pelo próprio GitHub, então qualquer pessoa pode conferir o que ele faz.
 - **SHA-256:** a "impressão digital" dos arquivos. Para comparar com o arquivo que você baixou, rode no PowerShell `Get-FileHash ControlPpt.zip`.
 - **Procedência:** os arquivos são compilados pelo próprio GitHub a partir deste código, sem passar pelo computador de ninguém. Quem tem o [GitHub CLI](https://cli.github.com/) pode conferir com `gh attestation verify ControlPpt.zip --repo ilysamo/Control.ppt`.
 

@@ -28,6 +28,7 @@ Respondemos assim que possível, normalmente em poucos dias. Depois da correçã
 ### Limitações conhecidas (por projeto)
 
 - Como a comunicação é HTTP, alguém **na mesma rede** que capture o tráfego pode ver o PIN e as imagens dos slides. Use em redes de confiança e troque o PIN se desconfiar de alguém.
-- O executável **não tem assinatura digital**, por isso o Windows mostra o aviso do SmartScreen. Para conferir se o arquivo é original, veja o SHA-256, a análise do VirusTotal e a procedência da compilação nas notas de cada release.
+- O executável **não tem assinatura digital**, por isso o Windows mostra o aviso do SmartScreen. Para conferir se o arquivo é original, veja o SHA-256 e a procedência da compilação nas notas de cada release.
+- Alguns antivírus podem acusar o programa por **heurística** (nomes como *HEUR*, *Generic* ou *ML*). É falso positivo: abrir uma porta de rede, liberar o Firewall e receber comandos de outro aparelho se parece com acesso remoto para esses sistemas. O código é aberto e compilado pelo próprio GitHub, então qualquer pessoa pode conferir o que ele faz.
 
 Relatos sobre essas limitações são bem-vindos se mostrarem um risco maior do que o descrito aqui.
