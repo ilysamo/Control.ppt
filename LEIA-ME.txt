@@ -32,8 +32,12 @@ ALERTAS ESPERADOS (pode seguir, é normal)
   Aparece porque o programa não tem assinatura digital paga.
   Para evitar: copie por pendrive, ou botão direito no .exe >
   Propriedades > marque "Desbloquear".
-- Alguns antivírus podem avisar por ser um programa novo e sem
-  assinatura. Se acontecer, marque como confiável.
+- Alguns antivírus (ex.: Kaspersky) podem acusar "Trojan" ou
+  "HEUR...Generic". É falso positivo: o programa abre uma porta de
+  rede, libera o Firewall e recebe comandos do celular, e isso se
+  parece com acesso remoto para esses antivírus. O código é aberto em
+  github.com/ilysamo/Control.ppt. Se acontecer, marque como confiável
+  (adicione uma exceção para o ControlPpt.exe).
 - Ao instalar: o Windows pede permissão de administrador
   ("Deseja permitir que este aplicativo faça alterações?") > "Sim".
 - No celular: o navegador mostra "Não seguro" ou um cadeado riscado

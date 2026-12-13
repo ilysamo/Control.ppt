@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml)
 [![CodeQL](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-verificado-394EFF)](https://github.com/ilysamo/Control.ppt/releases/latest)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-an%C3%A1lise-394EFF)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Segurança](https://img.shields.io/badge/seguran%C3%A7a-pol%C3%ADtica-informational)](SECURITY.md)
 [![Versão](https://img.shields.io/github/v/release/ilysamo/Control.ppt?label=vers%C3%A3o)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads&color=blue)](https://github.com/ilysamo/Control.ppt/releases)
@@ -64,7 +64,7 @@ Os alertas abaixo são normais e não indicam problema:
 | Quando | Alerta | O que fazer |
 |---|---|---|
 | Ao abrir o `.exe` | **"O Windows protegeu o computador"** (SmartScreen) | **Mais informações → Executar assim mesmo**. Aparece porque o programa não tem assinatura digital paga. Para evitar, copie o arquivo por pendrive ou marque **Desbloquear** nas Propriedades do `.exe`. |
-| Ao abrir o `.exe` | Aviso do antivírus (alguns) | Por ser um programa novo e sem assinatura, alguns antivírus desconfiam. Marque o arquivo como confiável. |
+| Ao abrir o `.exe` | Aviso do antivírus (alguns, como o Kaspersky), com nomes como *Trojan*, *HEUR…Generic* ou *ML* | Falso positivo por heurística: o programa abre uma porta de rede, libera o Firewall e recebe comandos do celular, e isso se parece com acesso remoto. Marque o arquivo como confiável (adicione uma exceção). O código é aberto e pode ser conferido aqui. |
 | Na instalação | **"Deseja permitir que este aplicativo faça alterações?"** (UAC) | **Sim**. A permissão é necessária para liberar a porta e o firewall. |
 | No celular | **"Não seguro"** ou cadeado riscado na barra de endereço | Normal: a página usa `http`, sem certificado. Não precisa fazer nada. |
 | No celular (alguns navegadores) | Tela inteira com **"A conexão não é particular"** ou **"O site não é seguro"** | Toque em **Continuar para o site**, às vezes dentro de **Avançado** ou **Detalhes**. |
@@ -75,7 +75,7 @@ Os alertas abaixo são normais e não indicam problema:
 
 Nas notas de cada [release](https://github.com/ilysamo/Control.ppt/releases/latest), na seção **Verificação**, você encontra:
 
-- **Análise no VirusTotal:** o `ControlPpt.exe` verificado por dezenas de antivírus.
+- **Análise no VirusTotal:** o `ControlPpt.exe` verificado por dezenas de antivírus. Alguns poucos antivírus podem marcar o programa por **heurística** (nomes como *HEUR*, *Generic* ou *ML*). Isso é um falso positivo: o programa abre uma porta de rede, libera o Firewall e recebe comandos do celular, comportamentos que esses sistemas associam a acesso remoto. O código é aberto e compilado pelo próprio GitHub, então qualquer pessoa pode conferir o que ele faz.
 - **SHA-256:** a "impressão digital" dos arquivos. Para comparar com o arquivo que você baixou, rode no PowerShell `Get-FileHash ControlPpt.zip`.
 - **Procedência:** os arquivos são compilados pelo próprio GitHub a partir deste código, sem passar pelo computador de ninguém. Quem tem o [GitHub CLI](https://cli.github.com/) pode conferir com `gh attestation verify ControlPpt.zip --repo ilysamo/Control.ppt`.
 
