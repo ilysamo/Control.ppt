@@ -1,6 +1,9 @@
 # Control.ppt
 
 [![Build](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml)
+[![CodeQL](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/codeql.yml)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-verificado-394EFF)](https://github.com/ilysamo/Control.ppt/releases/latest)
+[![Segurança](https://img.shields.io/badge/seguran%C3%A7a-pol%C3%ADtica-informational)](SECURITY.md)
 [![Versão](https://img.shields.io/github/v/release/ilysamo/Control.ppt?label=vers%C3%A3o)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads)](https://github.com/ilysamo/Control.ppt/releases)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
@@ -67,6 +70,16 @@ Os alertas abaixo são normais e não indicam problema:
 | No celular (alguns navegadores) | Tela inteira com **"A conexão não é particular"** ou **"O site não é seguro"** | Toque em **Continuar para o site**, às vezes dentro de **Avançado** ou **Detalhes**. |
 
 > É seguro: a comunicação fica só dentro da rede Wi-Fi local e é protegida pelo PIN. Nada passa pela internet.
+
+### Conferir se o download é original
+
+Nas notas de cada [release](https://github.com/ilysamo/Control.ppt/releases/latest), na seção **Verificação**, você encontra:
+
+- **Análise no VirusTotal:** o `ControlPpt.exe` verificado por dezenas de antivírus.
+- **SHA-256:** a "impressão digital" dos arquivos. Para comparar com o arquivo que você baixou, rode no PowerShell `Get-FileHash ControlPpt.zip`.
+- **Procedência:** os arquivos são compilados pelo próprio GitHub a partir deste código, sem passar pelo computador de ninguém. Quem tem o [GitHub CLI](https://cli.github.com/) pode conferir com `gh attestation verify ControlPpt.zip --repo ilysamo/Control.ppt`.
+
+Encontrou uma falha de segurança? Veja como avisar em [SECURITY.md](SECURITY.md).
 
 **Atualizar:** abra o `ControlPpt.exe` novo. Ele percebe que já existe uma versão instalada e oferece a atualização.
 
@@ -195,6 +208,8 @@ LEIA-ME.txt       guia rápido que vai junto no zip
 ### Segurança
 
 A comunicação é por HTTP simples dentro da rede local, protegida pelo PIN. Use em redes de confiança, como a rede da igreja. Se desconfiar de alguém, troque o PIN na janela do programa.
+
+O código é analisado pelo [CodeQL](https://github.com/ilysamo/Control.ppt/security/code-scanning) a cada envio. Os detalhes e o jeito de avisar sobre falhas estão em [SECURITY.md](SECURITY.md).
 
 ## Licença
 
