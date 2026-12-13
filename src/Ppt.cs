@@ -368,6 +368,8 @@ namespace ControlPpt
         /// <summary>Caminho de um JPG do slide (gera e guarda em cache se preciso). Null se não existir mais.</summary>
         public static string GetImage(string key, int id)
         {
+            // A chave vira nome de pasta: só aceita o formato gerado por Key() (16 dígitos hexadecimais).
+            if (key == null || !System.Text.RegularExpressions.Regex.IsMatch(key, "^[0-9a-f]{16}$")) return null;
             string dir = Path.Combine(CacheRoot, key);
             string file = Path.Combine(dir, id + ".jpg");
             if (File.Exists(file)) return file;

@@ -117,7 +117,7 @@ namespace ControlPpt
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
             // Janela criada em modo "per-monitor DPI": trabalha em pixels reais em qualquer monitor/escala.
             IntPtr old = Native.PerMonitorDpi();
-            try { IntPtr h = Handle; SetDiameter(30); }
+            try { if (!IsHandleCreated) CreateHandle(); SetDiameter(30); }
             finally { Native.RestoreDpi(old); }
         }
 
@@ -187,23 +187,12 @@ namespace ControlPpt
         public const int SW_HIDE = 0, SW_SHOWNOACTIVATE = 4;
 
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x, y; }
-        [StructLayout(LayoutKind.Sequential)] public struct SIZE { public int cx, cy; }
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
 
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
-        [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
-        [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
-        [DllImport("user32.dll")]
-        public static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT pDst, ref SIZE size, IntPtr src, ref POINT pSrc, int key, ref BLENDFUNCTION blend, int flags);
-        [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
-        [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
-        [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
-        [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
 
         [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateEllipticRgn(int l, int t, int r, int b);

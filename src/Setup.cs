@@ -146,16 +146,18 @@ namespace ControlPpt
             int me = Process.GetCurrentProcess().Id;
             foreach (Process p in Process.GetProcessesByName("ControlPpt"))
             {
-                try
+                using (p)
                 {
-                    if (p.Id != me && p.Id != keepPid)
+                    try
                     {
-                        p.Kill();
-                        p.WaitForExit(5000);
+                        if (p.Id != me && p.Id != keepPid)
+                        {
+                            p.Kill();
+                            p.WaitForExit(5000);
+                        }
                     }
+                    catch { } // já encerrou ou sem permissão: segue
                 }
-                catch { }
-                finally { p.Dispose(); }
             }
         }
 

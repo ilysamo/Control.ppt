@@ -95,7 +95,7 @@ namespace ControlPpt
                 ok.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
                 ok.FlatAppearance.MouseOverBackColor = Color.FromArgb(68, 68, 68);
             }
-            t.Controls.Add(ok, 1, row++);
+            t.Controls.Add(ok, 1, row);
             AcceptButton = ok;
             CancelButton = ok;
         }

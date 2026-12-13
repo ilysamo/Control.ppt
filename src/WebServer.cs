@@ -180,29 +180,30 @@ namespace ControlPpt
         /// <summary>Conexão contínua com o celular no modo ponteiro (movimentos sem atraso).</summary>
         static void PointerSocket(HttpListenerContext ctx)
         {
-            WebSocket ws = ctx.AcceptWebSocketAsync(null).Result.WebSocket;
             byte[] buf = new byte[256];
-            Interlocked.Increment(ref Pointer.Connections);
-            try
+            using (WebSocket ws = ctx.AcceptWebSocketAsync(null).Result.WebSocket)
             {
-                while (ws.State == WebSocketState.Open)
+                Interlocked.Increment(ref Pointer.Connections);
+                try
                 {
-                    WebSocketReceiveResult r = ws.ReceiveAsync(new ArraySegment<byte>(buf), CancellationToken.None).Result;
-                    if (r.MessageType == WebSocketMessageType.Close)
+                    while (ws.State == WebSocketState.Open)
                     {
-                        try { ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None).Wait(1000); } catch { }
-                        break;
+                        WebSocketReceiveResult r = ws.ReceiveAsync(new ArraySegment<byte>(buf), CancellationToken.None).Result;
+                        if (r.MessageType == WebSocketMessageType.Close)
+                        {
+                            try { ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None).Wait(1000); } catch { }
+                            break;
+                        }
+                        if (!r.EndOfMessage || r.MessageType != WebSocketMessageType.Text) continue;
+                        Pointer.Handle(Encoding.ASCII.GetString(buf, 0, r.Count));
                     }
-                    if (!r.EndOfMessage || r.MessageType != WebSocketMessageType.Text) continue;
-                    Pointer.Handle(Encoding.ASCII.GetString(buf, 0, r.Count));
                 }
-            }
-            catch { }
-            finally
-            {
-                Interlocked.Decrement(ref Pointer.Connections);
-                Pointer.Up();
-                ws.Dispose();
+                catch { } // celular desconectou ou a rede caiu: só encerra esta conexão
+                finally
+                {
+                    Interlocked.Decrement(ref Pointer.Connections);
+                    Pointer.Up();
+                }
             }
         }
 

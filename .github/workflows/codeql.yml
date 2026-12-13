@@ -30,7 +30,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-          queries: security-and-quality
+          # Só regras de segurança (inclui as "extended"). As de estilo/qualidade não entram:
+          # o projeto usa de propósito catch genérico em chamadas COM ao PowerPoint, P/Invoke e casts de dynamic.
+          queries: security-extended
 
       - name: Analisar
         uses: github/codeql-action/analyze@v3

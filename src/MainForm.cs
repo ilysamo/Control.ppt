@@ -26,7 +26,7 @@ namespace ControlPpt
         // Cores atuais (trocam conforme o tema claro/escuro do Windows: ver SetPalette).
         static Color Back, Text1, Blue, Gray, Faint, Green, Orange, BtnBack, BtnLine, BtnHover;
         bool dark;
-        ContextMenuStrip menu;
+        readonly ContextMenuStrip menu;
 
         public MainForm(bool hidden)
         {
@@ -216,7 +216,7 @@ namespace ControlPpt
             server.Start();
             RefreshInfo();
 
-            IntPtr forceHandle = Handle; // garante o handle mesmo começando escondido
+            if (!IsHandleCreated) CreateHandle(); // garante o handle mesmo começando escondido
             ListenForShowRequests();
             if (startHidden && TrayOn)
             {
@@ -418,7 +418,7 @@ namespace ControlPpt
             btnInstall.Visible = server.Running && !server.Lan;
 
             SetText(lblStatus, "PowerPoint: " + Ppt.Status);
-            bool ptrOn = Thread.VolatileRead(ref Pointer.Connections) > 0;
+            bool ptrOn = Volatile.Read(ref Pointer.Connections) > 0;
             SetText(lblPtr, ptrOn ? "Ponteiro: ativado" : "Ponteiro: desativado");
             lblPtr.ForeColor = ptrOn ? Green : Gray;
             string ptrTip = Pointer.Msgs == 0 ? "Nenhum toque recebido ainda."

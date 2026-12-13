@@ -224,6 +224,7 @@ main{display:flex;flex-direction:column;gap:10px}
   var KEY = 'controlppt_pin';
   var pin = '';
   try { pin = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (!/^\d{4}$/.test(pin)) pin = ''; // só aceita 4 números
   var m = /(?:^|[#&])pin=(\d{4})/.exec(location.hash);
   if (m) { pin = m[1]; save(pin); history.replaceState(null, '', location.pathname); }
 
@@ -301,7 +302,8 @@ main{display:flex;flex-direction:column;gap:10px}
   function showMsg(t) { var el = $('msg'); el.textContent = t || ''; el.hidden = !t; }
 
   function slideUrl(k, id) {
-    return '/api/slide?k=' + k + '&id=' + id + '&pin=' + pin + (imgVer ? '&v=' + imgVer : '');
+    return '/api/slide?k=' + encodeURIComponent(k) + '&id=' + encodeURIComponent(id) +
+      '&pin=' + encodeURIComponent(pin) + (imgVer ? '&v=' + imgVer : '');
   }
 
   function setFrame(fid, iid, id, label) {
@@ -409,18 +411,39 @@ main{display:flex;flex-direction:column;gap:10px}
   function openGrid() {
     gridOpen = true; $('grid').hidden = false;
     var list = $('gridList');
-    list.innerHTML = '<p style="color:var(--muted)">Carregando…</p>';
+    gridNote(list, 'Carregando…', 'var(--muted)');
     api('/api/slides').then(function (d) {
-      var html = '';
+      // Monta a lista com elementos (sem innerHTML), para nenhum texto virar código na página.
+      list.textContent = '';
       for (var i = 0; i < d.items.length; i++) {
-        var it = d.items[i];
-        html += '<button type="button" class="gi' + (it[2] ? ' hid' : '') + '" data-n="' + it[0] + '">' +
-          '<div class="frame"><img loading="lazy" alt="" src="' + slideUrl(d.k, it[1]) + '"></div>' +
-          '<span>Slide ' + it[0] + (it[2] ? ' · oculto' : '') + '</span></button>';
+        var it = d.items[i], n = parseInt(it[0], 10), hid = !!it[2];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gi' + (hid ? ' hid' : '');
+        b.setAttribute('data-n', String(n));
+        var fr = document.createElement('div');
+        fr.className = 'frame';
+        var img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = '';
+        img.src = slideUrl(d.k, it[1]);
+        fr.appendChild(img);
+        var cap = document.createElement('span');
+        cap.textContent = 'Slide ' + n + (hid ? ' · oculto' : '');
+        b.appendChild(fr);
+        b.appendChild(cap);
+        list.appendChild(b);
       }
-      list.innerHTML = html || '<p style="color:var(--muted)">Nenhum slide.</p>';
+      if (!d.items.length) gridNote(list, 'Nenhum slide.', 'var(--muted)');
       markGrid(true);
-    }).catch(function (e) { list.innerHTML = '<p style="color:#ff9b9e">' + e.message + '</p>'; });
+    }).catch(function (e) { gridNote(list, e.message, '#ff9b9e'); });
+  }
+  function gridNote(list, text, color) {
+    var p = document.createElement('p');
+    p.style.color = color;
+    p.textContent = text;
+    list.textContent = '';
+    list.appendChild(p);
   }
   function closeGrid() { gridOpen = false; $('grid').hidden = true; }
   function markGrid(scroll) {
@@ -500,7 +523,7 @@ main{display:flex;flex-direction:column;gap:10px}
 
   function connectWs() {
     if (!ptrOpen) return;
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pin=' + pin); }
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pin=' + encodeURIComponent(pin)); }
     catch (e) { ws = null; return; }
     ws.onclose = function () { ws = null; if (ptrOpen) wsTimer = setTimeout(connectWs, 1000); };
     ws.onerror = function () {};
