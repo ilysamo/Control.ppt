@@ -34,7 +34,7 @@ O controle remoto comum funciona como um teclado: as teclas vão para a janela q
 
 ## Instalação
 
-1. Baixe o `ControlPpt.zip` na página de **Releases** deste repositório e descompacte.
+1. Baixe o `ControlPpt.zip` na página de **[Releases](https://github.com/ilysamo/Control.ppt/releases)** e descompacte.
 2. Dê dois cliques no `ControlPpt.exe`.
    - Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim mesmo**. O aviso aparece porque o programa não tem assinatura digital paga.
    - Outra saída: clique com o botão direito no `.exe` → **Propriedades** → marque **Desbloquear**. O aviso também não aparece se o arquivo for copiado por pendrive.
@@ -103,7 +103,7 @@ As opções ficam na janela do programa e são gravadas. Pare o mouse no **ⓘ**
 O projeto **não precisa de Visual Studio nem de nenhuma instalação extra**. Ele é compilado com o compilador C# (`csc.exe`) do .NET Framework 4, que já vem no Windows.
 
 ```powershell
-git clone <url-deste-repositório>
+git clone https://github.com/ilysamo/Control.ppt.git
 cd Control.ppt
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
@@ -162,6 +162,8 @@ src/
   Settings.cs     PIN e opções gravadas
   Theme.cs        tema claro/escuro do Windows
   QrCode.cs       gerador de QR Code (sem bibliotecas externas)
+  AboutForm.cs    janela "Sobre"
+  github.png      ícone do GitHub usado no "Sobre"
   web/index.html  página do celular
 build.ps1         script de compilação
 LEIA-ME.txt       guia rápido que vai junto no zip

@@ -19,11 +19,16 @@ namespace ControlPpt
             "Software livre e gratuito, sob a Licença MIT: pode usar, copiar, modificar e " +
             "distribuir à vontade, mantendo o aviso de autoria.";
 
+        /// <summary>Endereço do código-fonte. Vazio = o link não aparece no "Sobre".</summary>
+        public const string RepoUrl = "https://github.com/ilysamo/Control.ppt";
+
         public static void ShowAbout(IWin32Window owner)
         {
-            MessageBox.Show(owner,
-                "Control.ppt  —  versão " + Version + "\n\n" + AboutText + "\n\nCriado por " + Author + ".\n\n" + LicenseText,
-                "Sobre o Control.ppt", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            using (AboutForm f = new AboutForm())
+            {
+                if (owner == null) f.StartPosition = FormStartPosition.CenterScreen;
+                f.ShowDialog(owner);
+            }
         }
         static Mutex mutex;
 

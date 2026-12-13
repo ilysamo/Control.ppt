@@ -55,6 +55,7 @@ $files = Get-ChildItem (Join-Path $src '*.cs') | ForEach-Object { $_.FullName }
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 `
     "/out:$exe" "/win32icon:$ico" `
     "/resource:$(Join-Path $src 'web\index.html'),ControlPpt.index.html" `
+    "/resource:$(Join-Path $src 'github.png'),ControlPpt.github.png" `
     /r:Microsoft.CSharp.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll `
     $files
 if ($LASTEXITCODE -ne 0) { throw "Falha na compilação ($LASTEXITCODE)" }

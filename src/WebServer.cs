@@ -30,7 +30,9 @@ namespace ControlPpt
                 {
                     string html = sr.ReadToEnd()
                         .Replace("{{VERSION}}", Program.Version)
-                        .Replace("{{AUTHOR}}", System.Net.WebUtility.HtmlEncode(Program.Author));
+                        .Replace("{{AUTHOR}}", System.Net.WebUtility.HtmlEncode(Program.Author))
+                        .Replace("{{REPO}}", System.Net.WebUtility.HtmlEncode(Program.RepoUrl))
+                        .Replace("{{REPOHIDE}}", Program.RepoUrl.Length > 0 ? "" : "hidden");
                     page = new UTF8Encoding(false).GetBytes(html);
                 }
             }
