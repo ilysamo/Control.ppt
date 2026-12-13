@@ -3,10 +3,7 @@
 #
 # Gera em dist\:
 #   ControlPpt.exe e ControlPpt-<versão>.zip  - sempre;
-#   ControlPpt-<versão>-Setup.exe             - instalador, se o Inno Setup 6 estiver instalado (jrsoftware.org);
-#   ControlPpt-<versão>.msix                  - pacote da Microsoft Store, se o Windows SDK estiver instalado (makeappx.exe).
-#     Identidade do pacote (Partner Center > Identidade do produto), por variáveis de ambiente:
-#     MSIX_NAME, MSIX_PUBLISHER (ex.: CN=1234ABCD-...) e MSIX_PUBLISHER_NAME. Sem elas, usa valores de teste.
+#   ControlPpt-<versão>-Setup.exe             - instalador, se o Inno Setup 6 estiver instalado (jrsoftware.org).
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $root 'src'
@@ -104,40 +101,4 @@ if ($iscc) {
     Write-Host "OK: $(Join-Path $dist "ControlPpt-$ver-Setup.exe")"
 } else {
     Write-Host 'Instalador: pulado (Inno Setup 6 não encontrado).'
-}
-
-# ---- pacote MSIX (Microsoft Store) ----
-$makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
-    Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
-if ($makeappx) {
-    $stage = Join-Path $dist 'msix'
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-    $assets = Join-Path $stage 'Assets'
-    New-Item -ItemType Directory -Force $assets | Out-Null
-    Copy-Item (@($exe) + $docs) $stage
-
-    # imagens do pacote (nome, largura, altura, tamanho do logo)
-    foreach ($a in @(@('StoreLogo', 50, 50, 50), @('Square44x44Logo', 44, 44, 44), @('Square150x150Logo', 150, 150, 96),
-                     @('Wide310x150Logo', 310, 150, 96))) {
-        $bmp = New-Logo $a[1] $a[2] $a[3]
-        $bmp.Save((Join-Path $assets "$($a[0]).png"), [System.Drawing.Imaging.ImageFormat]::Png)
-        $bmp.Dispose()
-    }
-
-    function Esc([string]$v) { [Security.SecurityElement]::Escape($v) }
-    $name = if ($env:MSIX_NAME) { $env:MSIX_NAME } else { 'ControlPpt' }
-    $pub = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { 'CN=ControlPpt-Teste' }
-    $pubName = if ($env:MSIX_PUBLISHER_NAME) { $env:MSIX_PUBLISHER_NAME } else { $author }
-    $manifest = (Get-Content (Join-Path $root 'msix\AppxManifest.xml') -Raw -Encoding UTF8).
-        Replace('{{NAME}}', (Esc $name)).Replace('{{PUBLISHER}}', (Esc $pub)).
-        Replace('{{PUBLISHERNAME}}', (Esc $pubName)).Replace('{{VERSION}}', $ver)
-    [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object Text.UTF8Encoding $false))
-
-    $msix = Join-Path $dist "ControlPpt-$ver.msix"
-    & $makeappx.FullName pack /o /d $stage /p $msix | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o MSIX ($LASTEXITCODE)" }
-    Remove-Item $stage -Recurse -Force
-    Write-Host "OK: $msix"
-} else {
-    Write-Host 'MSIX: pulado (Windows SDK / makeappx.exe não encontrado).'
 }

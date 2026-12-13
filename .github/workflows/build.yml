@@ -1,7 +1,6 @@
 # Compila o Control.ppt num Windows do GitHub a cada envio.
 # Na branch main, se a versão em src/Program.cs ainda não tem release (tag v<versão>),
 # cria a release automaticamente com o ControlPpt-<versão>.zip e o instalador ControlPpt-<versão>-Setup.exe anexados.
-# O pacote da Microsoft Store (ControlPpt-<versão>.msix) fica nos artefatos da compilação, para enviar ao Partner Center.
 # Ou seja: para lançar uma versão nova, basta mudar o número da versão e enviar.
 #
 # Em cada release:
@@ -31,12 +30,6 @@ jobs:
 
       - name: Compilar (build.ps1)
         shell: powershell
-        env:
-          # Identidade do app na Microsoft Store (Partner Center > Identidade do produto).
-          # Configure em Settings > Secrets and variables > Actions > Variables. Sem elas, o MSIX sai com valores de teste.
-          MSIX_NAME: ${{ vars.MSIX_NAME }}
-          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
-          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
         run: powershell -ExecutionPolicy Bypass -File build.ps1
 
       - name: Ler a versão e ver se já existe release
@@ -47,7 +40,7 @@ jobs:
         run: |
           $v = [regex]::Match((Get-Content src/Program.cs -Raw), 'Version\s*=\s*"([^"]+)"').Groups[1].Value
           if (-not $v) { throw 'Versão não encontrada em src/Program.cs' }
-          foreach ($f in 'ControlPpt.exe', "ControlPpt-$v.zip", "ControlPpt-$v-Setup.exe", "ControlPpt-$v.msix") {
+          foreach ($f in 'ControlPpt.exe', "ControlPpt-$v.zip", "ControlPpt-$v-Setup.exe") {
             if (-not (Test-Path "dist/$f")) { throw "Faltou dist/$f" }
           }
           "version=$v" >> $env:GITHUB_OUTPUT
@@ -64,41 +57,6 @@ jobs:
           path: |
             dist/ControlPpt-${{ steps.ver.outputs.version }}.zip
             dist/ControlPpt-${{ steps.ver.outputs.version }}-Setup.exe
-
-      - name: Guardar o pacote da Microsoft Store
-        uses: actions/upload-artifact@v6
-        with:
-          name: ControlPpt-${{ steps.ver.outputs.version }}-msix
-          path: dist/ControlPpt-${{ steps.ver.outputs.version }}.msix
-
-      # Cópia do MSIX assinada com um certificado de teste, só para instalar e testar fora da Store.
-      # Para instalar: importe o .cer em "Pessoas Confiáveis" do computador (administrador) e abra o .msix.
-      # A Store não usa esta cópia: ela assina o pacote sem assinatura acima.
-      - name: MSIX de teste (assinado com certificado próprio)
-        shell: powershell
-        env:
-          V: ${{ steps.ver.outputs.version }}
-          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $pub = if ($env:MSIX_PUBLISHER) { $env:MSIX_PUBLISHER } else { 'CN=ControlPpt-Teste' }
-          $cert = New-SelfSignedCertificate -Type Custom -Subject $pub -KeyUsage DigitalSignature `
-            -FriendlyName 'Control.ppt - teste' -CertStoreLocation Cert:\CurrentUser\My `
-            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-          New-Item -ItemType Directory -Force dist\teste | Out-Null
-          $msix = "dist\teste\ControlPpt-$env:V-teste.msix"
-          Copy-Item "dist\ControlPpt-$env:V.msix" $msix
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
-            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
-          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $msix
-          if ($LASTEXITCODE -ne 0) { throw "signtool falhou ($LASTEXITCODE)" }
-          Export-Certificate -Cert $cert -FilePath dist\teste\ControlPpt-teste.cer | Out-Null
-
-      - name: Guardar o MSIX de teste
-        uses: actions/upload-artifact@v6
-        with:
-          name: ControlPpt-${{ steps.ver.outputs.version }}-msix-teste
-          path: dist/teste/
 
       - name: Procedência da compilação
         if: steps.ver.outputs.release == 'true'

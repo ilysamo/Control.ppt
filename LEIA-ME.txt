@@ -7,6 +7,11 @@ O QUE PRECISA
 - Não precisa instalar mais nada nem ter internet.
 
 INSTALAR (só uma vez)
+Pelo instalador (ControlPpt-<versão>-Setup.exe): abra, confirme a permissão
+de administrador e clique em "Avançar" até "Concluir". Ele faz tudo o que
+está no passo 2 abaixo e abre o programa no final.
+
+Pelo zip:
 1. Copie o ControlPpt.exe para o computador e dê dois cliques.
    Se aparecer "O Windows protegeu o computador", clique em
    "Mais informações" > "Executar assim mesmo" (o programa não é

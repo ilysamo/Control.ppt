@@ -151,42 +151,47 @@ O script:
 1. gera o ícone `src/app.ico`;
 2. compila todos os `src/*.cs` em **`dist/ControlPpt.exe`**, com a página do celular (`src/web/index.html`) embutida como recurso;
 3. cria **`dist/ControlPpt-<versão>.zip`** com o `.exe`, o `LEIA-ME.txt` e as licenças, pronto para distribuir;
-4. se o [Inno Setup 6](https://jrsoftware.org/isinfo.php) estiver instalado, gera o instalador **`dist/ControlPpt-<versão>-Setup.exe`** (script em [`installer/ControlPpt.iss`](installer/ControlPpt.iss));
-5. se o [Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/) estiver instalado, gera o pacote da Microsoft Store **`dist/ControlPpt-<versão>.msix`** (veja abaixo).
+4. se o [Inno Setup 6](https://jrsoftware.org/isinfo.php) estiver instalado, gera o instalador **`dist/ControlPpt-<versão>-Setup.exe`** (veja abaixo).
 
-Os passos 4 e 5 são opcionais: sem essas ferramentas, o script avisa e gera só o `.exe` e o zip. Na compilação automática do GitHub os três saem sempre.
+O passo 4 é opcional: sem o Inno Setup, o script avisa e gera só o `.exe` e o zip. Na compilação automática do GitHub o instalador sai sempre.
+
+### Instalador (Inno Setup)
+
+O instalador é gerado pelo [Inno Setup](https://jrsoftware.org/isinfo.php), um criador de instaladores gratuito e de código aberto. O script fica em [`installer/ControlPpt.iss`](installer/ControlPpt.iss).
+
+**Para gerar no seu computador:**
+
+1. Instale o Inno Setup 6: baixe em [jrsoftware.org](https://jrsoftware.org/isdl.php) ou rode `winget install JRSoftware.InnoSetup`.
+2. Rode o `build.ps1` normalmente. Ele encontra o Inno Setup sozinho e gera `dist\ControlPpt-<versão>-Setup.exe`.
+
+Para gerar só o instalador, depois de já ter rodado o `build.ps1` uma vez:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.3.0 installer\ControlPpt.iss
+```
+
+**O que o instalador faz** (o mesmo que o botão "Instalar e liberar para o celular" do zip):
+
+| Etapa | Detalhe |
+|---|---|
+| Fecha o Control.ppt aberto | Para poder trocar o arquivo numa atualização. |
+| Copia os arquivos | `ControlPpt.exe`, `LEIA-ME.txt` e as licenças para `C:\Program Files\Control.ppt`. |
+| Libera a porta 8765 | `netsh http add urlacl` para "Todos" (pela SID, funciona em Windows de qualquer idioma). |
+| Libera o Firewall | Regra **Control.ppt** de entrada para TCP 8765, em todos os perfis de rede. |
+| Cria os atalhos | **Control.ppt - Slides pelo celular** na Área de Trabalho e no Menu Iniciar, para todos os usuários. |
+| Abre o programa | Na última tela, com o usuário que está logado (sem permissão de administrador). |
+
+**Ao desinstalar** (Configurações → Aplicativos), ele remove a liberação da porta, a regra do Firewall, os atalhos, a opção "Iniciar na Inicialização" e o cache de imagens dos slides.
+
+**Convivência com a instalação pelo zip:** os dois instalam na mesma pasta. Se o computador já tinha o Control.ppt instalado pelo zip, o instalador assume a instalação, e o programa continua aparecendo uma vez só em **Aplicativos**. O contrário também funciona: o `ControlPpt.exe` do zip atualiza uma instalação feita pelo instalador.
+
+Ao mudar o script, mantenha o `AppId=ControlPpt`. É por ele que o Windows reconhece as atualizações, e o programa usa esse nome para saber se foi instalado pelo instalador.
 
 ### Compilação automática (GitHub Actions)
 
-A cada envio para a branch `main`, o GitHub compila o projeto num Windows da nuvem ([`.github/workflows/build.yml`](.github/workflows/build.yml)). O selo **Build** no topo desta página mostra se a última compilação deu certo, e o zip gerado fica disponível na aba **Actions**.
+A cada envio para a branch `main`, o GitHub compila o projeto num Windows da nuvem ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Antes de compilar, ele instala o Inno Setup na máquina da nuvem, então o instalador sai sempre. O selo **Build** no topo desta página mostra se a última compilação deu certo, e o zip e o instalador gerados ficam disponíveis na aba **Actions**.
 
 **Para publicar uma versão nova:** mude o número da versão em `src/Program.cs` (`Version`) e em `src/AssemblyInfo.cs`, faça o commit e envie (**Push origin**). Se ainda não existe release para esse número, a compilação cria a release `v<versão>` sozinha, com o `ControlPpt-<versão>-Setup.exe` e o `ControlPpt-<versão>.zip` anexados e as instruções de instalação. Os envios que não mudam a versão só compilam, sem gerar release.
-
-### Microsoft Store (MSIX)
-
-O mesmo programa também sai como pacote **`ControlPpt-<versão>.msix`**, para publicar na Microsoft Store. Na Store, o próprio Windows cuida da instalação, das atualizações e da assinatura digital (sem os avisos do SmartScreen e dos antivírus).
-
-Dentro do pacote, o programa percebe que é a versão da Store e se ajusta:
-
-- não usa a instalação própria nem o `netsh`: o servidor do celular ([`src/TcpHttp.cs`](src/TcpHttp.cs)) não precisa de permissão de administrador;
-- a porta 8765 é liberada no Firewall pelo próprio pacote ([`msix/AppxManifest.xml`](msix/AppxManifest.xml));
-- **Iniciar na Inicialização** vira um atalho para **Configurações → Aplicativos → Inicialização**, onde o Windows controla os apps da Store.
-
-**Para publicar na Store:**
-
-1. Crie uma conta de desenvolvedor no [Partner Center](https://partner.microsoft.com/dashboard) (gratuita para pessoas físicas) e reserve o nome **Control.ppt**.
-2. Em **Gerenciamento de produto → Identidade do produto**, copie três valores e cadastre como variáveis do repositório (**Settings → Secrets and variables → Actions → Variables**):
-
-   | Variável | Campo no Partner Center |
-   |---|---|
-   | `MSIX_NAME` | Package/Identity/Name |
-   | `MSIX_PUBLISHER` | Package/Identity/Publisher (começa com `CN=`) |
-   | `MSIX_PUBLISHER_NAME` | Package/Properties/PublisherDisplayName |
-
-3. Envie um commit. Na aba **Actions**, abra a compilação e baixe o artefato **ControlPpt-<versão>-msix**.
-4. No Partner Center, crie um envio, anexe o `ControlPpt-<versão>.msix` na seção **Pacotes** e preencha a página da loja. O pacote usa a permissão `runFullTrust` (todo programa de desktop usa), então explique no campo de observações para a certificação: *"Controla o PowerPoint por automação COM e recebe os comandos do celular na rede local, na porta 8765."*
-
-Sem as variáveis, o MSIX sai com uma identidade de teste. Ele serve para conferir o pacote, mas a Store não aceita.
 
 ### Compilar com a ajuda de uma IA
 
@@ -231,7 +236,7 @@ src/
   MainForm.cs     janela principal, opções e ícone na bandeja
   Ppt.cs          comunicação com o PowerPoint (COM), estado e imagens dos slides
   WebServer.cs    API para o celular na porta 8765 (HttpListener no zip/instalador)
-  TcpHttp.cs      servidor HTTP/WebSocket próprio, usado na versão da Microsoft Store
+  TcpHttp.cs      servidor HTTP/WebSocket próprio, para um futuro pacote da Microsoft Store
   AppPackage.cs   detecta se está rodando como pacote da Store
   Pointer.cs      ponto vermelho do ponteiro sobre o telão
   Setup.cs        instalação (pasta, porta, firewall, atalhos, desinstalador)
@@ -242,7 +247,7 @@ src/
   github.png      ícone do GitHub usado no "Sobre"
   web/index.html  página do celular
 installer/        script do instalador (Inno Setup)
-msix/             manifesto do pacote da Microsoft Store
+msix/             manifesto de um futuro pacote da Microsoft Store (não é gerado hoje)
 build.ps1         script de compilação
 LEIA-ME.txt       guia rápido que vai junto no zip
 ```
@@ -250,7 +255,7 @@ LEIA-ME.txt       guia rápido que vai junto no zip
 ### Como funciona
 
 - O programa se conecta ao PowerPoint que já está aberto pela **automação COM** do Office. Por isso funciona com qualquer versão, sem plug-in.
-- Um servidor HTTP embutido (`HttpListener`; na versão da Store, o `TcpHttp`) serve a página do celular e uma API pequena (`/api/state`, `/api/cmd`, `/api/slide`…). Todas as chamadas exigem o PIN.
+- Um servidor HTTP embutido (`HttpListener`) serve a página do celular e uma API pequena (`/api/state`, `/api/cmd`, `/api/slide`…). Todas as chamadas exigem o PIN.
 - As imagens dos slides são exportadas pelo próprio PowerPoint e guardadas em cache, em `%LOCALAPPDATA%\ControlPpt\cache`.
 - O ponteiro usa WebSocket para ter baixa latência e desenha uma janela redonda transparente por cima do telão. Ele respeita a escala de DPI de cada monitor.
 
