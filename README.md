@@ -5,7 +5,7 @@
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-verificado-394EFF)](https://github.com/ilysamo/Control.ppt/releases/latest)
 [![Segurança](https://img.shields.io/badge/seguran%C3%A7a-pol%C3%ADtica-informational)](SECURITY.md)
 [![Versão](https://img.shields.io/github/v/release/ilysamo/Control.ppt?label=vers%C3%A3o)](https://github.com/ilysamo/Control.ppt/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads)](https://github.com/ilysamo/Control.ppt/releases)
+[![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads&color=blue)](https://github.com/ilysamo/Control.ppt/releases)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![PowerPoint 2007+](https://img.shields.io/badge/PowerPoint-2007%2B-B7472A)
