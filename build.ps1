@@ -49,6 +49,13 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 foreach ($d in $pngs) { $bw.Write([byte[]]$d) }
 $bw.Close()
 
+# ---- versão: Program.cs e AssemblyInfo.cs precisam bater ----
+$ver = [regex]::Match((Get-Content (Join-Path $src 'Program.cs') -Raw -Encoding UTF8), 'Version\s*=\s*"([^"]+)"').Groups[1].Value
+$asm = [regex]::Matches((Get-Content (Join-Path $src 'AssemblyInfo.cs') -Raw -Encoding UTF8), 'Version\("([^"]+)"\)') | ForEach-Object { $_.Groups[1].Value }
+foreach ($a in $asm) {
+    if ($a -ne "$ver.0" -and $a -ne $ver) { throw "Versões diferentes: Program.cs = $ver, AssemblyInfo.cs = $a. Ajuste as duas para o mesmo número." }
+}
+
 # ---- compilação ----
 $exe = Join-Path $dist 'ControlPpt.exe'
 $files = Get-ChildItem (Join-Path $src '*.cs') | ForEach-Object { $_.FullName }

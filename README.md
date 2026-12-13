@@ -1,5 +1,15 @@
 # Control.ppt
 
+[![Build](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml/badge.svg)](https://github.com/ilysamo/Control.ppt/actions/workflows/build.yml)
+[![Versão](https://img.shields.io/github/v/release/ilysamo/Control.ppt?label=vers%C3%A3o)](https://github.com/ilysamo/Control.ppt/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/ilysamo/Control.ppt/total?label=downloads)](https://github.com/ilysamo/Control.ppt/releases)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
+![PowerPoint 2007+](https://img.shields.io/badge/PowerPoint-2007%2B-B7472A)
+![.NET Framework 4](https://img.shields.io/badge/.NET%20Framework-4.x-512BD4)
+
+[![Baixar o Control.ppt](https://img.shields.io/badge/%E2%AC%87%20Baixar-ControlPpt.zip-2ea44f?style=for-the-badge)](https://github.com/ilysamo/Control.ppt/releases/latest/download/ControlPpt.zip)
+
 **Passe os slides do PowerPoint pelo celular.** Feito para as igrejas: use durante cultos, celebrações e eventos, sem depender do teclado, do mouse ou de controle remoto.
 
 ![Control.ppt: o celular controla o slide do telão](docs/img/banner.png)
@@ -113,6 +123,12 @@ O script:
 1. gera o ícone `src/app.ico`;
 2. compila todos os `src/*.cs` em **`dist/ControlPpt.exe`**, com a página do celular (`src/web/index.html`) embutida como recurso;
 3. cria **`dist/ControlPpt.zip`** com o `.exe`, o `LEIA-ME.txt` e as licenças, pronto para distribuir.
+
+### Compilação automática (GitHub Actions)
+
+A cada envio para a branch `main`, o GitHub compila o projeto num Windows da nuvem ([`.github/workflows/build.yml`](.github/workflows/build.yml)). O selo **Build** no topo desta página mostra se a última compilação deu certo, e o zip gerado fica disponível na aba **Actions**.
+
+**Para publicar uma versão nova:** mude o número da versão em `src/Program.cs` (`Version`) e em `src/AssemblyInfo.cs`, faça o commit e envie (**Push origin**). Se ainda não existe release para esse número, a compilação cria a release `v<versão>` sozinha, com o `ControlPpt.zip` anexado e as instruções de instalação. Os envios que não mudam a versão só compilam, sem gerar release.
 
 ### Compilar com a ajuda de uma IA
 
